@@ -440,3 +440,65 @@ def health_view(request):
         },
         status=200 if healthy else 503,
     )
+
+
+# ── Serve shared files (download + image preview) ─────────────────────────────
+# Render has no Nginx and Django doesn't serve /media/ when DEBUG=False,
+# so files are sent through these views instead:
+#   /ABC-123/download/  -> download with the original file name
+#   /ABC-123/raw/       -> image shown inside the page (images only)
+# On cloud storage (Backblaze B2) they just redirect to a short-lived signed link.
+
+from django.http import FileResponse, Http404
+
+
+def _normalize_code(code):
+    raw = code.replace('-', '')
+    if re.fullmatch(r'[A-Za-z]{3}\d{3}', raw):
+        return f"{raw[:3].upper()}-{raw[3:]}"
+    return code.lower()          # old 8-character file codes
+
+
+def _live_photo_or_none(code):
+    """Return the PhotoShare if it exists, isn't expired and its file is still there."""
+    photo = get_object_or_404(PhotoShare, photo_code=_normalize_code(code))
+    if timezone.now() >= photo.created_at + timedelta(hours=24):
+        try:
+            if photo.image:
+                photo.image.delete(save=False)
+        except Exception:
+            pass
+        photo.delete()
+        return None
+    try:
+        if not photo.image or not photo.image.storage.exists(photo.image.name):
+            return None
+    except Exception:
+        return None
+    return photo
+
+
+def _is_cloud_storage(storage):
+    return hasattr(storage, 'bucket_name')
+
+
+def shared_file_download(request, code):
+    photo = _live_photo_or_none(code)
+    if photo is None:
+        return render(request, 'expired.html', status=410)
+    if _is_cloud_storage(photo.image.storage):
+        return redirect(photo.download_url)
+    return FileResponse(
+        photo.image.open('rb'),
+        as_attachment=True,
+        filename=photo.original_filename or os.path.basename(photo.image.name),
+    )
+
+
+def shared_file_raw(request, code):
+    photo = _live_photo_or_none(code)
+    if photo is None or not photo.is_image:
+        raise Http404
+    if _is_cloud_storage(photo.image.storage):
+        return redirect(photo.image.url)
+    return FileResponse(photo.image.open('rb'))

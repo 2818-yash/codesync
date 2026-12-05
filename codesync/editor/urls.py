@@ -27,6 +27,10 @@ urlpatterns = [
     # ── Admin ──
     path('admin-tools/cleanup-files/', views.cleanup_files_view, name='cleanup_files'),
 
+    # ── File download / image preview (works on Render without Nginx) ──
+    re_path(r'^(?P<code>[A-Za-z]{3}-?\d{3}|[0-9a-f]{8})/download/$', views.shared_file_download, name='file_download'),
+    re_path(r'^(?P<code>[A-Za-z]{3}-?\d{3}|[0-9a-f]{8})/raw/$',      views.shared_file_raw,      name='file_raw'),
+
     # ── ONE link format for everything: domain/ABC-123/ ──
     # Code room, image, pdf, zip... views.open_code figures out which one it is.
     re_path(r'^(?P<room_code>[A-Za-z]{3}-?\d{3})/$', views.open_code, name='editor'),
