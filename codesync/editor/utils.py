@@ -362,7 +362,7 @@ def _share_email_html(*, code, link, title, details, sender_name, message, expir
   </td></tr>
 
   <tr><td style="padding:16px 30px;background:#FFF8F2;text-align:center;font-size:11.5px;color:#7B6D64;border-top:1px solid #F0E3D5;">
-    Developed with &#10084;&#65039; by <b style="color:#B97A57;">Yash R. Srivastava</b><br>
+    Developed by <b style="color:#B97A57;">Yash R. Srivastava</b><br>
     You got this because someone typed your address on CodeSync. If you weren't expecting it, you can ignore it.
   </td></tr>
 
