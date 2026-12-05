@@ -20,7 +20,7 @@ from django.core.exceptions import ValidationError
 
 from .models import (
     Room, User, UserRoomHistory, PhotoShare,
-    validate_file_extension, validate_file_size,
+    validate_file_extension, validate_file_size, file_lifetime_label,
 )
 from .utils import send_signup_email, send_login_email, send_share_email
 from django.core.cache import cache
@@ -192,8 +192,8 @@ def share_photo(request):
 def photo_view(request, photo_code):
     photo = get_object_or_404(PhotoShare, photo_code=photo_code)
 
-    # Expiry: 24 hours from upload time (not from first open)
-    expiry_time = photo.created_at + timedelta(hours=24)
+    # Expiry counts from upload time (not from first open)
+    expiry_time = photo.expires_at
 
     if timezone.now() >= expiry_time:
         try:
@@ -246,7 +246,7 @@ def upload_photo(request):
 
         # Free hosting has no scheduled jobs, so clear out expired files whenever someone uploads
         try:
-            PhotoShare.delete_expired(hours=24)
+            PhotoShare.delete_expired()
         except Exception as e:
             print("Cleanup Error:", e)
 
@@ -279,8 +279,9 @@ def cleanup_files_view(request):
 
     if request.method == "POST":
 
+        from .models import file_lifetime
         expired = PhotoShare.objects.filter(
-            created_at__lt=timezone.now() - timedelta(hours=24)
+            created_at__lt=timezone.now() - file_lifetime()
         )
 
         deleted_count = 0
@@ -379,7 +380,7 @@ def send_share_email_view(request):
         details = [('Type', 'Live code editor'), ('Language', room.get_language_display())]
         expiry_text = 'Anyone with this code can view and edit the code in real time.'
     elif photo:
-        expires_at = photo.created_at + timedelta(hours=24)
+        expires_at = photo.expires_at
         if timezone.now() >= expires_at:
             return JsonResponse({'success': False, 'error': 'This file has expired.'}, status=410)
         title   = 'a file'
@@ -387,7 +388,7 @@ def send_share_email_view(request):
                    ('Size', _human_size(photo.file_size or 0))]
         expiry_text = ('Available until '
                        + timezone.localtime(expires_at).strftime('%A %d %B %Y, %I:%M %p')
-                       + ' (IST). After that it is deleted automatically.')
+                       + f' (IST). Files are deleted automatically {file_lifetime_label()} after upload.')
     else:
         return JsonResponse({'success': False, 'error': 'Code not found.'}, status=404)
 
@@ -462,7 +463,7 @@ def _normalize_code(code):
 def _live_photo_or_none(code):
     """Return the PhotoShare if it exists, isn't expired and its file is still there."""
     photo = get_object_or_404(PhotoShare, photo_code=_normalize_code(code))
-    if timezone.now() >= photo.created_at + timedelta(hours=24):
+    if timezone.now() >= photo.expires_at:
         try:
             if photo.image:
                 photo.image.delete(save=False)
