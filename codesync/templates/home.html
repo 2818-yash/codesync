@@ -1,0 +1,738 @@
+{% extends 'base.html' %}
+{% block title %}CodeSync{% endblock %}
+
+{% block extra_head %}
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Times New Roman', Times, serif;
+    color: var(--text);
+    min-height: 100vh;
+    height: auto;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Navbar ── */
+  .navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .nav-logo {
+    font-family: 'Times New Roman', Times, serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: -0.5px;
+    text-decoration: none;
+    background: linear-gradient(135deg, #D7A86E, #B97A57);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .nav-btn {
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    transition: all .15s;
+  }
+  .nav-btn-ghost   { background: var(--surface); color: var(--text); }
+  .nav-btn-ghost:hover { border-color: var(--accent); }
+  .nav-btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .nav-btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .nav-user-chip {
+    display: flex; align-items: center; gap: 7px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px 4px 6px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .nav-user-chip:hover { border-color: var(--accent); }
+  .nav-avatar {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: linear-gradient(135deg, #D7A86E, #B97A57);
+    color: #fff; font-size: 0.68rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── Main ── */
+  .home {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px 24px;
+  }
+  .fade-up { opacity: 0; transform: translateY(12px); animation: fadeUp .6s ease forwards; }
+  .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; }
+  .d3 { animation-delay: .25s; } .d4 { animation-delay: .35s; }
+  @keyframes fadeUp { to { opacity: 1; transform: none; } }
+
+  .title {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 1.9rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    text-align: center;
+  }
+  .title span { color: var(--accent2); }
+  .desc {
+    margin-top: 8px;
+    color: var(--subtext);
+    font-size: 0.86rem;
+    text-align: center;
+    max-width: 400px;
+    line-height: 1.55;
+  }
+
+  /* ── 3 Tabs ── */
+  .tabs {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .tab {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .15s;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .tab:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .tab.active { border-color: var(--accent); background: var(--surface2); }
+  .tab-icon  { font-size: 1.1rem; display: block; margin-bottom: 4px; }
+  .tab-name  { font-size: 0.8rem; font-weight: 600; display: block; }
+  .tab-hint  { font-size: 0.66rem; color: var(--subtext); display: block; margin-top: 2px; }
+
+  .panel {
+    margin-top: 10px;
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 12px 30px -22px rgba(185,122,87,0.45);
+  }
+  .pane { display: none; }
+  .pane.show { display: block; animation: fadeUp .3s ease forwards; }
+  .pane p { color: var(--subtext); font-size: 0.8rem; margin-bottom: 12px; line-height: 1.5; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary, .btn.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover, .btn.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn.secondary { background: var(--surface); }
+  .btn.full { width: 100%; }
+
+  .join-row { display: flex; gap: 8px; }
+  .join-row input {
+    flex: 1;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 0.85rem;
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    text-transform: none;
+  }
+  .join-row input:focus { border-color: var(--accent); }
+  .join-error { color: var(--red); font-size: 0.8rem; margin-top: 8px; min-height: 1em; }
+
+  /* ── Inline upload (Files tab) ── */
+  .dropzone {
+    display: block;
+    border: 1.5px dashed #E3CFB8;
+    border-radius: 10px;
+    padding: 22px 14px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--bg);
+    margin-bottom: 10px;
+    transition: border-color .2s, background .2s;
+  }
+  .dropzone:hover   { border-color: var(--accent); }
+  .dropzone.drag    { border-color: var(--accent2); background: var(--surface2); }
+  .dropzone.picked  { border-style: solid; border-color: var(--accent); }
+  .dropzone input   { display: none; }
+  .dz-icon { width: 26px; height: 26px; color: #C7AE94; display: block; margin: 0 auto 6px; }
+  .dropzone:hover .dz-icon { color: var(--accent2); }
+  .dz-text { display: block; font-size: 0.82rem; font-weight: 600; word-break: break-all; }
+  .dz-sub  { display: block; font-size: 0.7rem; color: var(--subtext); margin-top: 2px; }
+  .btn:disabled { background: #E3D5C5 !important; border-color: #E3D5C5 !important; cursor: not-allowed; }
+  .upload-error { color: var(--red); font-size: 0.76rem; margin-top: 8px; display: none; }
+  .upload-result {
+    display: none;
+    margin-top: 12px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    text-align: center;
+  }
+  .upload-result.show { display: block; animation: fadeUp .3s ease forwards; }
+  .result-label { font-size: 0.68rem; color: var(--subtext); text-transform: uppercase; letter-spacing: .06em; }
+  .result-code {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 1.6rem;
+    font-weight: 500;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    margin: 4px 0 10px;
+  }
+  .result-actions { display: flex; gap: 8px; justify-content: center; }
+  .mail-box { display: none; margin-top: 12px; text-align: left; flex-direction: column; gap: 7px; }
+  .mail-box.show { display: flex; animation: fadeUp .3s ease forwards; }
+  .mail-box input, .mail-box textarea {
+    width: 100%; font-family: inherit; font-size: 0.8rem;
+    padding: 8px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); outline: none; resize: vertical;
+  }
+  .mail-box input:focus, .mail-box textarea:focus { border-color: var(--accent); }
+  .mail-status { font-size: 0.76rem; min-height: 1em; text-align: center; }
+  .mail-status.ok  { color: #5E9461; }
+  .mail-status.err { color: var(--red); }
+
+  /* ── Footer credit ── */
+  .footer {
+    text-align: center;
+    padding: 14px 20px 18px;
+    font-size: 0.74rem;
+    color: var(--subtext);
+  }
+  .credit {
+    font-weight: 700;
+    background: linear-gradient(90deg, #B97A57, #D7A86E, #E8C39A, #D7A86E, #B97A57);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 3.5s linear infinite;
+  }
+  .heart { display: inline-block; animation: beat 1.2s ease-in-out infinite; }
+  @keyframes shine { to { background-position: 200% center; } }
+  @keyframes beat  { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  .footer-line {
+    width: 50px; height: 2px; margin: 0 auto 10px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    background-size: 200% 100%;
+    animation: shine 2.5s linear infinite;
+  }
+
+  /* ── Modals (auth / welcome / logout) ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(46,42,39,0.45); backdrop-filter: blur(3px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 420px; max-width: 94vw;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.14);
+  }
+  .modal h2 { font-size: 1.15rem; margin-bottom: 6px; }
+  .modal p  { color: var(--subtext); font-size: 0.85rem; margin-bottom: 16px; }
+  .modal-close {
+    position: absolute; top: 12px; right: 14px;
+    background: none; border: none; font-size: 1.4rem;
+    color: var(--subtext); cursor: pointer;
+  }
+  .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+  .auth-tab {
+    flex: 1; padding: 9px 0; background: none; border: none;
+    border-bottom: 2px solid transparent;
+    font-family: inherit; font-weight: 600; font-size: 0.88rem;
+    color: var(--subtext); cursor: pointer;
+  }
+  .auth-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .auth-form { display: flex; flex-direction: column; gap: 10px; }
+  .auth-form input {
+    padding: 10px 13px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    font-family: inherit; font-size: 0.88rem; outline: none;
+  }
+  .auth-form input:focus { border-color: var(--accent); }
+  .auth-error { display: none; color: var(--red); font-size: 0.8rem; }
+  .auth-error.show { display: block; }
+  .auth-submit {
+    padding: 11px; border-radius: 8px; border: none;
+    background: var(--accent); color: #fff;
+    font-family: inherit; font-weight: 600; cursor: pointer;
+  }
+  .auth-submit:hover { background: var(--accent2); }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    padding: 12px 20px; border-radius: 8px;
+    color: #fff; font-weight: 600; font-size: 0.88rem;
+    opacity: 0; transform: translateY(80px); transition: all .3s ease;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (max-width: 560px) {
+    .title { font-size: 1.6rem; }
+    .tab-hint { display: none; }
+    .navbar { padding: 12px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .fade-up { opacity: 1; transform: none; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="/" class="nav-logo">⚡ CodeSync</a>
+  <div class="nav-right">
+    {% if user.is_authenticated %}
+      <div class="nav-user-chip" onclick="logoutUser()">
+        <div class="nav-avatar">{{ user.username|slice:":1"|upper }}</div>
+        <span>{{ user.username }}</span>
+      </div>
+    {% else %}
+      <button class="nav-btn nav-btn-ghost" onclick="openAuthModal('login')">Log in</button>
+      <button class="nav-btn nav-btn-primary" onclick="openAuthModal('signup')">Sign up</button>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ── Main ── -->
+<main class="home">
+  <h1 class="title fade-up d1">Code<span>Sync</span></h1>
+  <p class="desc fade-up d2">Write code together in real time, or share a file. Just send the code, nothing else to fill in.</p>
+
+  <div class="tabs fade-up d3" role="tablist">
+    <button class="tab active" data-pane="code" role="tab">
+      <span class="tab-icon">💻</span>
+      <span class="tab-name">Code</span>
+      <span class="tab-hint">Live editor</span>
+    </button>
+    <button class="tab" data-pane="files" role="tab">
+      <span class="tab-icon">📁</span>
+      <span class="tab-name">Files</span>
+      <span class="tab-hint">Images & docs</span>
+    </button>
+    <button class="tab" data-pane="join" role="tab">
+      <span class="tab-icon">🔑</span>
+      <span class="tab-name">Open</span>
+      <span class="tab-hint">Enter a code</span>
+    </button>
+  </div>
+
+  <div class="panel fade-up d4">
+    <div class="pane show" id="pane-code">
+      <p>Start a new room and share its code. Anyone with the code can edit with you live.</p>
+      <a href="/new/" class="btn primary full">Start coding</a>
+    </div>
+
+    <div class="pane" id="pane-files">
+      <form id="upload-form">
+        <label class="dropzone" id="dropzone">
+          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+          </svg>
+          <span class="dz-text" id="dz-text">Click or drop a file here</span>
+          <span class="dz-sub" id="dz-sub">Image, PDF, Word, Excel or ZIP · up to 250 MB</span>
+          <input type="file" id="file-input"
+                 accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip">
+        </label>
+        <button type="submit" class="btn primary full" id="upload-btn" disabled>Upload</button>
+      </form>
+
+      <div class="upload-error" id="upload-error"></div>
+
+      <div class="upload-result" id="upload-result">
+        <span class="result-label">Your code · valid for 24 hours</span>
+        <div class="result-code" id="result-code">ABC-123</div>
+        <div class="result-actions">
+          <button type="button" class="btn primary" id="copy-code">Copy code</button>
+          <button type="button" class="btn" id="copy-link">Copy link</button>
+          <button type="button" class="btn" id="mail-toggle">✉️ Email it</button>
+        </div>
+
+        <form class="mail-box" id="mail-box" autocomplete="on">
+          <input type="text" id="mail-to" placeholder="friend@email.com, another@email.com" required>
+          <input type="text" id="mail-name" maxlength="60"
+                 placeholder="{% if user.is_authenticated %}Your name ({{ user.username }}){% else %}Your name (optional){% endif %}">
+          <textarea id="mail-msg" rows="2" maxlength="500" placeholder="Message (optional)"></textarea>
+          <button type="submit" class="btn primary full" id="mail-send">Send email</button>
+          <div class="mail-status" id="mail-status"></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-join">
+      <p>Got a code from someone? Type it here to open their code or file.</p>
+      <form class="join-row" id="join-form" autocomplete="off">
+        <input type="text" id="join-code" placeholder="BBL-836" aria-label="Code" spellcheck="false">
+        <button type="submit" class="btn primary">Open</button>
+      </form>
+      <div class="join-error" id="join-error"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-line"></div>
+  Developed with <span class="heart">❤️</span> by <span class="credit">Yash R. Srivastava</span>
+</footer>
+
+<!-- ── Auth Modal ── -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAuthModal()">×</button>
+    <h2>Welcome to CodeSync ⚡</h2>
+    <p>Sign up to save your session history across rooms.</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login"  onclick="switchTab('login')">Log in</button>
+      <button class="auth-tab"        id="tab-signup" onclick="switchTab('signup')">Sign up</button>
+    </div>
+
+    <div id="form-login" class="auth-form">
+      <input type="email"    id="login-email"    placeholder="Email address" />
+      <input type="password" id="login-password" placeholder="Password" />
+      <div class="auth-error" id="login-error"></div>
+      <button class="auth-submit" onclick="submitLogin()">Log in</button>
+    </div>
+
+    <div id="form-signup" class="auth-form" style="display:none;">
+      <input type="text"     id="signup-username" placeholder="Username" />
+      <input type="email"    id="signup-email"    placeholder="Email address" />
+      <input type="password" id="signup-password" placeholder="Password (min 6 chars)" />
+      <div class="auth-error" id="signup-error"></div>
+      <button class="auth-submit" onclick="submitSignup()">Create account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Welcome Modal ── -->
+<div class="modal-overlay" id="welcome-modal">
+  <div class="modal" style="max-width:480px;">
+    <h2>🚀 Welcome to CodeSync</h2>
+    <p style="font-size:14px;line-height:1.7;margin-top:12px;">
+      Share code instantly with a short code. Collaborate in real time with syntax highlighting.
+    </p>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin:16px 0;font-size:13.5px;">
+      <strong style="color:var(--accent2);">Optional:</strong>
+      create a free account to keep your recent sessions in your history.
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn secondary" onclick="closeWelcome()">Maybe later</button>
+      <a href="/new/" class="btn primary">Start coding</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Logout Modal ── -->
+<div class="modal-overlay" id="logout-modal">
+  <div class="modal" style="max-width:400px;">
+    <h2>🚪 Log out</h2>
+    <p>Are you sure you want to log out of your CodeSync account?</p>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+      <button class="btn" onclick="closeLogoutModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmLogout()">Log out</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // ── 3 Tabs ──
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('show'));
+      tab.classList.add('active');
+      document.getElementById('pane-' + tab.dataset.pane).classList.add('show');
+      if (tab.dataset.pane === 'join') document.getElementById('join-code').focus();
+    });
+  });
+
+  // ── Inline upload (Files tab) ──
+  const dropzone   = document.getElementById('dropzone');
+  const fileInput  = document.getElementById('file-input');
+  const dzText     = document.getElementById('dz-text');
+  const dzSub      = document.getElementById('dz-sub');
+  const uploadBtn  = document.getElementById('upload-btn');
+  const uploadErr  = document.getElementById('upload-error');
+  const resultBox  = document.getElementById('upload-result');
+  const resultCode = document.getElementById('result-code');
+  const DZ_SUB_DEFAULT = dzSub.textContent;
+  let pickedFile = null, sharedUrl = '';
+
+  function formatSize(b) {
+    return b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+  }
+  function pickFile(f) {
+    pickedFile = f || null;
+    dzText.textContent = f ? f.name : 'Click or drop a file here';
+    dzSub.textContent  = f ? formatSize(f.size) : DZ_SUB_DEFAULT;
+    dropzone.classList.toggle('picked', !!f);
+    uploadBtn.disabled = !f;
+    uploadErr.style.display = 'none';
+  }
+  fileInput.addEventListener('change', e => pickFile(e.target.files[0]));
+  ['dragover', 'dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => {
+    e.preventDefault();
+    dropzone.classList.toggle('drag', evt === 'dragover');
+  }));
+  dropzone.addEventListener('drop', e => { if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]); });
+
+  document.getElementById('upload-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!pickedFile) return;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = 'Uploading…';
+    uploadErr.style.display = 'none';
+
+    const fd = new FormData();
+    fd.append('image', pickedFile);
+    try {
+      const res  = await fetch('/api/upload-photo/', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Upload failed.');
+      sharedUrl = data.url;
+      resultCode.textContent = data.url.replace(/\/+$/, '').split('/').pop();
+      resultBox.classList.add('show');
+      mailBox.classList.remove('show'); mailStatus.textContent = '';
+      fileInput.value = '';
+      pickFile(null);
+    } catch (err) {
+      uploadErr.textContent = err.message.startsWith('Unexpected') ? 'Upload failed. Try again.' : err.message;
+      uploadErr.style.display = 'block';
+      uploadBtn.disabled = false;
+    }
+    uploadBtn.textContent = 'Upload';
+  });
+
+  function copyText(text, btn, label) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => btn.textContent = label, 1500);
+    });
+  }
+  document.getElementById('copy-code').addEventListener('click', e => copyText(resultCode.textContent, e.target, 'Copy code'));
+  document.getElementById('copy-link').addEventListener('click', e => copyText(sharedUrl, e.target, 'Copy link'));
+
+  // ── Email the code ──
+  const mailBox    = document.getElementById('mail-box');
+  const mailStatus = document.getElementById('mail-status');
+  const mailSend   = document.getElementById('mail-send');
+
+  document.getElementById('mail-toggle').addEventListener('click', () => {
+    mailBox.classList.toggle('show');
+    if (mailBox.classList.contains('show')) document.getElementById('mail-to').focus();
+  });
+
+  mailBox.addEventListener('submit', async e => {
+    e.preventDefault();
+    mailStatus.className = 'mail-status';
+    mailStatus.textContent = '';
+    mailSend.disabled = true;
+    mailSend.textContent = 'Sending…';
+    try {
+      const res = await fetch('/api/send-share-email/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({
+          code:    resultCode.textContent,
+          emails:  document.getElementById('mail-to').value,
+          name:    document.getElementById('mail-name').value,
+          message: document.getElementById('mail-msg').value,
+        }),
+      });
+      const data = await res.json().catch(() => ({ success: false, error: 'Could not send the email.' }));
+      if (!data.success) throw new Error(data.error);
+      mailStatus.classList.add('ok');
+      mailStatus.textContent = '✓ Sent to ' + data.sent_to.join(', ')
+        + (data.confirmation ? '. A copy was sent to you too.' : '.');
+      document.getElementById('mail-to').value = '';
+      document.getElementById('mail-msg').value = '';
+    } catch (err) {
+      mailStatus.classList.add('err');
+      mailStatus.textContent = err.message;
+    }
+    mailSend.disabled = false;
+    mailSend.textContent = 'Send email';
+  });
+
+  // ── Open with a code ──
+  // Accepts a room code (BBL-836 / bbl836), a file code (a1b2c3d4), or a full pasted link.
+  document.getElementById('join-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const errEl = document.getElementById('join-error');
+    let raw = document.getElementById('join-code').value.trim();
+    errEl.textContent = '';
+
+    if (!raw) { errEl.textContent = 'Type a code first.'; return; }
+
+    // If a full link was pasted, keep only the last part
+    raw = raw.replace(/\/+$/, '').split('/').pop();
+
+    const room = raw.match(/^([A-Za-z]{3})-?(\d{3})$/);
+    if (room) {
+      window.location.href = '/' + room[1].toUpperCase() + '-' + room[2] + '/';
+      return;
+    }
+    if (/^[0-9a-fA-F]{8}$/.test(raw)) {
+      window.location.href = '/' + raw.toLowerCase() + '/';
+      return;
+    }
+    errEl.textContent = 'That code doesn\'t look right. Room codes look like BBL-836.';
+  });
+
+  // ── Auth Modal ──
+  function openAuthModal(tab) {
+    document.getElementById('auth-modal').classList.add('open');
+    switchTab(tab || 'login');
+  }
+  function closeAuthModal() {
+    document.getElementById('auth-modal').classList.remove('open');
+  }
+  document.getElementById('auth-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeAuthModal();
+  });
+
+  function switchTab(tab) {
+    document.getElementById('form-login').style.display  = tab === 'login'  ? 'flex' : 'none';
+    document.getElementById('form-signup').style.display = tab === 'signup' ? 'flex' : 'none';
+    document.getElementById('tab-login').classList.toggle('active',  tab === 'login');
+    document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+    ['login-error', 'signup-error'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = ''; el.classList.remove('show');
+    });
+  }
+
+  function showAuthError(form, msg) {
+    const el = document.getElementById(form + '-error');
+    el.textContent = msg; el.classList.add('show');
+  }
+
+  function getCookie(name) {
+    const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return v ? v.pop() : '';
+  }
+
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = isError ? '#C0614A' : '#7BAE7F';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  async function submitLogin() {
+    const email    = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!email || !password) { showAuthError('login', 'Please fill in all fields.'); return; }
+
+    const res = await fetch('/auth/login/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showToast('✓ Welcome back, ' + data.username + '!');
+      setTimeout(() => location.reload(), 800);
+    } else {
+      showAuthError('login', data.error);
+    }
+  }
+
+  async function submitSignup() {
+    const username = document.getElementById('signup-username').value.trim();
+    const email    = document.getElementById('signup-email').value.trim();
+    const password = document.getElementById('signup-password').value;
+    if (!username || !email || !password) { showAuthError('signup', 'Please fill in all fields.'); return; }
+
+    const res = await fetch('/auth/signup/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ username, email, password }),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showToast('✓ Account created! Welcome, ' + data.username + '!');
+      setTimeout(() => location.reload(), 800);
+    } else {
+      showAuthError('signup', data.error);
+    }
+  }
+
+  // ── Logout ──
+  function logoutUser()       { document.getElementById('logout-modal').classList.add('open'); }
+  function closeLogoutModal() { document.getElementById('logout-modal').classList.remove('open'); }
+  async function confirmLogout() {
+    await fetch('/auth/logout/', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    });
+    window.location.reload();
+  }
+
+  // ── Welcome (first visit only) ──
+  function closeWelcome() {
+    document.getElementById('welcome-modal').classList.remove('open');
+    try { localStorage.setItem('codesync_welcome_seen', 'true'); } catch (e) {}
+  }
+  window.addEventListener('load', () => {
+    let seen = false;
+    try { seen = !!localStorage.getItem('codesync_welcome_seen'); } catch (e) {}
+    if (!seen) setTimeout(() => document.getElementById('welcome-modal').classList.add('open'), 500);
+  });
+  document.getElementById('welcome-modal').addEventListener('click', function (e) {
+    if (e.target === this) closeWelcome();
+  });
+</script>
+{% endblock %}

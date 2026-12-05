@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Share a File — CodeSync</title>
+<style>
+  :root {
+    --bg:        #FFF8F2;
+    --panel:     #FFFFFF;
+    --border:    #F0E3D5;
+    --surface2:  #F3DCC3;
+    --accent:    #D7A86E;
+    --accent-dk: #B97A57;
+    --text:      #2E2A27;
+    --muted:     #7B6D64;
+    --danger:    #C0614A;
+  }
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Times New Roman', Times, serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 20px 50px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'Times New Roman', Times, serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #D7A86E, #B97A57);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin: 0 0 22px;
+    text-align: center;
+  }
+
+  .vault {
+    width: 100%;
+    max-width: 440px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 12px 30px -20px rgba(185,122,87,0.35);
+  }
+
+  /* ── 3 Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tab:hover { border-color: var(--accent); }
+  .tab.active {
+    border-color: var(--accent);
+    background: var(--surface2);
+  }
+  .tab-icon { font-size: 18px; }
+  .tab-label { font-size: 12.5px; font-weight: 600; color: var(--text); }
+
+  .dropzone {
+    position: relative;
+    border: 1.5px dashed #E3CFB8;
+    border-radius: 12px;
+    padding: 34px 18px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    display: block;
+    background: var(--bg);
+  }
+  .dropzone:hover { border-color: var(--accent); }
+  .dropzone.drag  { border-color: var(--accent-dk); background: var(--surface2); }
+  .dropzone.sealed{ border-style: solid; border-color: var(--accent); }
+
+  input[type=file] { display: none; }
+
+  .slot-icon { width: 34px; height: 34px; margin: 0 auto 10px; color: #C7AE94; }
+  .dropzone:hover .slot-icon { color: var(--accent-dk); }
+
+  #dzText { font-size: 14px; color: var(--text); font-weight: 600; display: block; }
+  #dzSub  { font-size: 12px; color: var(--muted); margin-top: 3px; display: block; }
+
+  button[type=submit] {
+    margin-top: 14px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button[type=submit]:hover:not(:disabled) { background: var(--accent-dk); }
+  button[type=submit]:disabled { background: #E3D5C5; cursor: not-allowed; }
+
+  #error { color: var(--danger); font-size: 13px; margin-top: 10px; display: none; }
+
+  #result {
+    margin-top: 16px;
+    display: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--bg);
+  }
+  .result-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 11px;
+  }
+  .result-link a {
+    color: var(--text);
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 12px;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .copy-btn {
+    flex-shrink: 0;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 11px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--accent-dk); }
+
+  .note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* ── Footer credit ── */
+  .footer-credit {
+    margin-top: 26px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: linear-gradient(90deg, var(--accent-dk), var(--accent), var(--accent-dk));
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shine 3.5s linear infinite;
+  }
+  @keyframes shine {
+    0%   { background-position: 0% center; }
+    100% { background-position: 200% center; }
+  }
+  .footer-credit .heart {
+    display: inline-block;
+    animation: beat 1.2s ease-in-out infinite;
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.25); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .footer-credit { animation: none; }
+    .footer-credit .heart { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="brand">⚡ CodeSync</div>
+  <p class="sub">Drop a file, get a link. Valid for 24 hours.</p>
+
+  <div class="vault">
+
+    <!-- 3 Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-kind="image" data-accept=".jpg,.jpeg,.png,.gif,.webp">
+        <span class="tab-icon">🖼️</span>
+        <span class="tab-label">Images</span>
+      </div>
+      <div class="tab" data-kind="doc" data-accept=".pdf,.doc,.docx,.xls,.xlsx">
+        <span class="tab-icon">📄</span>
+        <span class="tab-label">Documents</span>
+      </div>
+      <div class="tab" data-kind="zip" data-accept=".zip">
+        <span class="tab-icon">🗂️</span>
+        <span class="tab-label">Archives</span>
+      </div>
+    </div>
+
+    <form id="uploadForm">
+      <label class="dropzone" id="dropzone">
+        <svg class="slot-icon" id="slotIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="dzText">Click or drag a file here</span>
+        <span id="dzSub">JPG, PNG, GIF, WEBP</span>
+        <input type="file" id="fileInput" name="image" accept=".jpg,.jpeg,.png,.gif,.webp">
+      </label>
+
+      <button type="submit" id="submitBtn" disabled>Upload</button>
+    </form>
+
+    <div id="error"></div>
+
+    <div id="result">
+      <div class="result-link">
+        <a id="resultUrl" href="#" target="_blank"></a>
+        <button type="button" class="copy-btn" id="copyBtn">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="note">Max file size: <strong>250 MB</strong></p>
+
+  <p class="footer-credit">Developed with <span class="heart">❤️</span> by Yash R. Srivastava</p>
+
+<script>
+  const tabs      = document.querySelectorAll('.tab');
+  const dropzone  = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const dzText    = document.getElementById('dzText');
+  const dzSub     = document.getElementById('dzSub');
+  const submitBtn = document.getElementById('submitBtn');
+  const errorBox  = document.getElementById('error');
+  const resultBox = document.getElementById('result');
+  const resultUrl = document.getElementById('resultUrl');
+  const copyBtn   = document.getElementById('copyBtn');
+
+  let selectedFile = null;
+
+  const subtextByKind = {
+    image: 'JPG, PNG, GIF, WEBP',
+    doc:   'PDF, DOC, DOCX, XLS, XLSX',
+    zip:   'ZIP archives',
+  };
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const accept = tab.dataset.accept;
+      const kind   = tab.dataset.kind;
+      fileInput.setAttribute('accept', accept);
+      setFile(null);
+      dzSub.textContent = subtextByKind[kind];
+    });
+  });
+
+  function setFile(file) {
+    selectedFile = file;
+    const activeKind = document.querySelector('.tab.active').dataset.kind;
+    dzText.textContent = file ? file.name : 'Click or drag a file here';
+    dzSub.textContent = file ? formatSize(file.size) : subtextByKind[activeKind];
+    submitBtn.disabled = !file;
+    errorBox.style.display = 'none';
+    dropzone.classList.remove('sealed');
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  fileInput.addEventListener('change', e => setFile(e.target.files[0]));
+
+  ['dragover', 'dragleave', 'drop'].forEach(evt => {
+    dropzone.addEventListener(evt, e => {
+      e.preventDefault();
+      dropzone.classList.toggle('drag', evt === 'dragover');
+    });
+  });
+  dropzone.addEventListener('drop', e => {
+    if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+  });
+
+  document.getElementById('uploadForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!selectedFile) return;
+
+    errorBox.style.display = 'none';
+    resultBox.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Uploading…';
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+
+    try {
+      const res = await fetch('/api/upload-photo/', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      if (data.success) {
+        dropzone.classList.add('sealed');
+        resultUrl.href = data.url;
+        resultUrl.textContent = data.url;
+        resultBox.style.display = 'block';
+        submitBtn.textContent = 'Upload another';
+        submitBtn.disabled = false;
+        setFile(null);
+        fileInput.value = '';
+      } else {
+        errorBox.textContent = data.error || 'Upload failed.';
+        errorBox.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Upload';
+      }
+    } catch (err) {
+      errorBox.textContent = 'Network error: ' + err.message;
+      errorBox.style.display = 'block';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Upload';
+    }
+  });
+
+  copyBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(resultUrl.href).then(() => {
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => copyBtn.textContent = 'Copy', 1500);
+    });
+  });
+</script>
+</body>
+</html>

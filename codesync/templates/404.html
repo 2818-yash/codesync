@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Room Not Found - CodeSync{% endblock %}
+{% block content %}
+<div style="display:flex;flex-direction:column;align-items:center;
+            justify-content:center;height:100vh;gap:16px;text-align:center;">
+    <div style="font-size:3rem;">⚡</div>
+    <h1 style="font-size:1.5rem;font-weight:800;color:var(--text);">Room not found</h1>
+    <p style="color:var(--subtext);font-size:0.9rem;">
+        This room code doesn't exist or the link is incorrect.
+    </p>
+    <a href="/new/" style="background:var(--accent);color:#fff;padding:10px 24px;
+       border-radius:8px;text-decoration:none;font-weight:600;">
+        + Create New Room
+    </a>
+</div>
+{% endblock %}

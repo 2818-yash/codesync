@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ photo.original_filename }} — Shared File</title>
+<style>
+:root{
+    --bg:#FBEEE2;
+    --card:#FFFFFF;
+
+    --primary:#D99A5B;
+    --primary-dark:#C97D3F;
+
+    --text:#2B2420;
+    --muted:#8A7E72;
+
+    --border:#EDE0D3;
+
+    --shadow:0 18px 45px rgba(64,42,18,.08);
+}
+  * { box-sizing: border-box; }
+
+body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+
+    font-family: 'Times New Roman', Times, serif;
+    color:var(--text);
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+
+    padding:35px 20px 70px;
+}
+
+  .topbar{
+    width:100%;
+    max-width:470px;
+
+    display:flex;
+    align-items:center;
+
+    margin-bottom:28px;
+}
+  .back-btn{
+
+    display:flex;
+    align-items:center;
+    gap:8px;
+
+    text-decoration:none;
+
+    color:var(--muted);
+
+    padding:10px 15px;
+
+    border-radius:12px;
+
+    border:1px solid var(--border);
+
+    background:white;
+
+    transition:.25s;
+}
+
+.back-btn:hover{
+
+    color:var(--primary-dark);
+
+    border-color:var(--primary);
+
+    transform:translateY(-2px);
+
+    box-shadow:0 8px 20px rgba(0,0,0,.05);
+
+}
+  .back-btn svg { width: 16px; height: 16px; }
+
+  .eyebrow{
+
+    font-size:13px;
+
+    font-weight:700;
+
+    letter-spacing:.12em;
+
+    color:var(--primary-dark);
+
+    text-transform:uppercase;
+
+    margin:0 0 18px;
+
+    font-family: 'Times New Roman', Times, serif;
+
+}
+
+  .vault{
+
+    width:100%;
+
+    max-width:470px;
+
+    background:var(--card);
+
+    border:1px solid var(--border);
+
+    border-radius:22px;
+
+    padding:30px;
+
+    text-align:center;
+
+    box-shadow:var(--shadow);
+
+}
+.preview-img{
+
+    width:100%;
+
+    max-height:400px;
+
+    object-fit:contain;
+
+    border-radius:16px;
+
+    border:1px solid var(--border);
+
+}
+  .file-card{
+
+    display:flex;
+
+    flex-direction:column;
+
+    align-items:center;
+
+    padding:45px 15px;
+
+}
+  .file-icon{
+
+    width:70px;
+
+    height:70px;
+
+    color:var(--primary);
+
+    margin-bottom:18px;
+
+}
+
+#countdown-box{
+    margin-top:18px;
+    text-align:center;
+    color:#8A7E72;
+    font-size:14px;
+    font-weight:600;
+}
+
+#countdown{
+    color:#C97D3F;
+    font-weight:700;
+}
+  .file-name,
+.file-name-img{
+
+    margin-top:18px;
+
+    font-family: 'Times New Roman', Times, serif;
+
+    font-size:22px;
+
+    font-weight:700;
+
+    color:var(--text);
+
+    word-break:break-word;
+
+}
+  .meta-row{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    flex-wrap:wrap;
+
+    gap:12px;
+
+    margin-top:22px;
+
+    color:var(--muted);
+
+    font-size:14px;
+
+}
+  .meta-chip{
+
+    background:#FFF6EE;
+
+    color:var(--primary-dark);
+
+    padding:8px 14px;
+
+    border-radius:999px;
+
+    font-weight:700;
+
+    border:1px solid var(--border);
+
+}
+
+ .download{
+
+    margin-top:28px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    gap:10px;
+
+    width:100%;
+
+    padding:16px;
+
+    border-radius:14px;
+
+    text-decoration:none;
+
+    background:var(--primary);
+
+    color:white;
+
+    font-family: 'Times New Roman', Times, serif;
+
+    font-weight:700;
+
+    font-size:16px;
+
+    transition:.25s;
+
+}
+.download:hover{
+
+    background:var(--primary-dark);
+
+    transform:translateY(-2px);
+
+    box-shadow:0 10px 25px rgba(201,125,63,.25);
+
+}
+  a.download:active { transform: scale(0.98); }
+  a.download svg { width: 17px; height: 17px; }
+
+ @media(max-width:480px){
+
+.vault{
+
+padding:22px;
+
+}
+
+.file-name,
+.file-name-img{
+
+font-size:18px;
+
+}
+
+.download{
+
+font-size:15px;
+
+padding:14px;
+
+}
+
+}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <a href="/" class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5M12 19l-7-7 7-7"/>
+      </svg>
+      Back
+    </a>
+  </div>
+
+  <p class="eyebrow">// shared file</p>
+
+  <div class="vault">
+    {% if photo.is_image %}
+      <img class="preview-img" src="{{ photo.image.url }}" alt="{{ photo.original_filename }}">
+      <h1 class="file-name-img">{{ photo.original_filename }}</h1>
+    {% else %}
+      <div class="file-card">
+        <svg class="file-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          {% if photo.file_kind == 'pdf' %}
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v6h6" stroke-linecap="round" stroke-linejoin="round"/>
+          {% elif photo.file_kind == 'doc' %}
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v6h6M9 13h6M9 17h6" stroke-linecap="round" stroke-linejoin="round"/>
+          {% elif photo.file_kind == 'excel' %}
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v6h6M9 13l3 4m0-4l-3 4" stroke-linecap="round" stroke-linejoin="round"/>
+          {% elif photo.file_kind == 'zip' %}
+            <rect x="3" y="4" width="18" height="17" rx="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M9 4v2M13 6v2M9 8v2M13 10v2M9 12v2" stroke-linecap="round" stroke-linejoin="round"/>
+          {% else %}
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 2v6h6" stroke-linecap="round" stroke-linejoin="round"/>
+          {% endif %}
+        </svg>
+        <div class="file-name">{{ photo.original_filename }}</div>
+      </div>
+    {% endif %}
+
+    <div class="meta-row">
+      <span class="meta-chip">{{ photo.file_kind|upper }}</span>
+      <span>uploaded {{ photo.created_at|date:"d M Y, H:i" }}</span>
+      <span>expires {{ expiry_time|date:"d M Y, H:i" }}</span>
+    </div>
+
+    <a class="download" href="{{ photo.download_url }}" download="{{ photo.original_filename }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Download
+    </a>
+  </div>
+<div id="countdown-box">
+    ⏳ File expires in <span id="countdown">--:--:--</span>
+</div>
+
+<script>
+let timeLeft = {{ remaining }};
+
+const countdown = document.getElementById("countdown");
+
+function updateTimer() {
+    if (timeLeft <= 0) {
+        clearInterval(timer);
+        document.body.innerHTML = `
+            <div style="
+                display:flex;
+                justify-content:center;
+                align-items:center;
+                height:100vh;
+                font-family: 'Times New Roman', Times, serif;
+                background:#FBEEE2;
+                color:#2B2420;
+                text-align:center;
+                padding:20px;
+            ">
+                <div>
+                    <h2>Link Expired</h2>
+                    <p>This shared file has been automatically deleted after 24 hours.</p>
+                </div>
+            </div>
+        `;
+        setTimeout(() => location.reload(), 2000);
+        return;
+    }
+
+    const h = Math.floor(timeLeft / 3600);
+    const m = Math.floor((timeLeft % 3600) / 60);
+    const s = timeLeft % 60;
+
+    countdown.textContent =
+        `${h}h ${m.toString().padStart(2,"0")}m ${s.toString().padStart(2,"0")}s`;
+
+    timeLeft--;
+}
+
+updateTimer();
+const timer = setInterval(updateTimer, 1000);
+</script>
+</body>
+</html>

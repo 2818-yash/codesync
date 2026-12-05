@@ -1,0 +1,952 @@
+{% extends 'base.html' %}
+{% block title %}CodeSync - {{ room.room_code }}{% endblock %}
+
+{% block extra_head %}
+<style>
+    body { display: flex; flex-direction: column; }
+
+    /* ── Top Bar ── */
+    .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+        height: 54px;
+        background: var(--surface);
+        border-bottom: 2px solid var(--border);
+        flex-shrink: 0;
+        gap: 12px;
+    }
+    .topbar-left  { display: flex; align-items: center; gap: 16px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+
+    .logo-sm {
+        font-size: 1.2rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        background: linear-gradient(135deg, #D7A86E, #B97A57);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .topbar-divider {
+        width: 1px;
+        height: 24px;
+        background: var(--border);
+        flex-shrink: 0;
+    }
+    .room-chip {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--subtext);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 3px 10px;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+    }
+    .lang-select {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 10px;
+        font-size: 0.83rem;
+        cursor: pointer;
+        outline: none;
+        transition: border-color 0.15s;
+    }
+    .lang-select:focus,
+    .lang-select:hover { border-color: var(--accent); }
+
+    .btn {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 0.83rem;
+        cursor: pointer;
+        transition: all 0.15s;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent2); }
+    .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+        font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); color: #fff; }
+    .btn-ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--subtext);
+        font-size: 0.78rem;
+        padding: 5px 10px;
+    }
+    .btn-ghost:hover { background: var(--surface2); color: var(--text); border-color: var(--border); }
+
+    .users-bar { display: flex; align-items: center; gap: 6px; }
+    .status-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        animation: pulse 2s infinite;
+        flex-shrink: 0;
+    }
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50%       { opacity: 0.35; }
+    }
+    .user-count { font-size: 0.78rem; color: var(--subtext); white-space: nowrap; }
+
+    /* ── Editor ── */
+    .editor-wrapper { flex: 1; overflow: hidden; position: relative; }
+    #monaco-editor  { width: 100%; height: 100%; }
+
+    /* ── Status bar ── */
+    .statusbar {
+        height: 26px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 22px;
+        font-size: 0.72rem;
+        color: var(--subtext);
+        flex-shrink: 0;
+    }
+    .statusbar span { display: flex; align-items: center; gap: 4px; }
+    #save-status { color: var(--green); font-weight: 600; }
+
+    /* ── Toast ── */
+    .toast {
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        background: var(--green);
+        color: #fff;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        transform: translateY(80px);
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 999;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ── Generic Modal ── */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(46, 42, 39, 0.50);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(3px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 30px;
+        width: 420px;
+        max-width: 95vw;
+        position: relative;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.14);
+    }
+    .modal h2 { font-size: 1.15rem; margin-bottom: 6px; color: var(--text); font-weight: 700; }
+    .modal p  { color: var(--subtext); font-size: 0.83rem; margin-bottom: 18px; }
+    .modal-url {
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 11px 14px;
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 0.85rem;
+        color: var(--accent2);
+        word-break: break-all;
+        margin-bottom: 16px;
+    }
+    .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .share-code {
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 1.6rem;
+        letter-spacing: 3px;
+        color: var(--accent2);
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    .mail-box { display: none; flex-direction: column; gap: 8px; margin-top: 16px; }
+    .mail-box.show { display: flex; }
+    .mail-box input, .mail-box textarea {
+        width: 100%; font-family: inherit; font-size: 0.83rem;
+        padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+        background: var(--bg); color: var(--text); outline: none; resize: vertical;
+    }
+    .mail-box input:focus, .mail-box textarea:focus { border-color: var(--accent); }
+    .mail-status { font-size: 0.78rem; min-height: 1em; text-align: center; }
+    .mail-status.ok  { color: #5E9461; }
+    .mail-status.err { color: var(--red); }
+    .modal-close {
+        position: absolute;
+        top: 14px; right: 16px;
+        background: none;
+        border: none;
+        color: var(--subtext);
+        font-size: 1.4rem;
+        cursor: pointer;
+        line-height: 1;
+        transition: color 0.15s;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    /* ── Auth Modal ── */
+    .auth-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 22px;
+    }
+    .auth-tab {
+        flex: 1;
+        padding: 9px 0;
+        text-align: center;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--subtext);
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all 0.15s;
+        background: none;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+    }
+    .auth-tab.active {
+        color: var(--accent);
+        border-bottom: 2px solid var(--accent);
+    }
+    .auth-form { display: flex; flex-direction: column; gap: 12px; }
+    .auth-form input {
+        background: var(--bg);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 13px;
+        font-size: 0.88rem;
+        outline: none;
+        transition: border-color 0.15s;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    .auth-form input:focus { border-color: var(--accent); }
+    .auth-form input::placeholder { color: var(--subtext); }
+    .auth-error {
+        color: #C0614A;
+        font-size: 0.8rem;
+        min-height: 18px;
+        display: none;
+    }
+    .auth-error.show { display: block; }
+
+    /* ── Live Preview Panel ── */
+    .live-preview {
+        position: fixed;
+        top: 64px;
+        right: 16px;
+        width: 240px;
+        max-height: 300px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.10);
+        z-index: 50;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: opacity 0.2s;
+        opacity: 0.92;
+    }
+    .live-preview:hover { opacity: 1; }
+    .preview-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.72rem;
+        color: var(--subtext);
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        flex-shrink: 0;
+    }
+    .preview-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        animation: pulse 2s infinite;
+    }
+    .preview-close {
+        background: none; border: none;
+        color: var(--subtext);
+        cursor: pointer; font-size: 1rem;
+        line-height: 1; padding: 0;
+        transition: color 0.15s;
+    }
+    .preview-close:hover { color: var(--text); }
+    .preview-body { padding: 10px 12px; overflow-y: auto; flex: 1; }
+    .preview-body pre {
+        margin: 0;
+        font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+        font-size: 0.68rem;
+        line-height: 1.5;
+        color: var(--text);
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+
+    /* ── History Panel ── */
+    .history-panel {
+        position: fixed;
+        top: 64px;
+        right: 270px;
+        width: 260px;
+        max-height: 340px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.10);
+        z-index: 50;
+        overflow: hidden;
+        display: none;
+        flex-direction: column;
+    }
+    .history-panel.open { display: flex; }
+    .history-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.72rem;
+        color: var(--subtext);
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        flex-shrink: 0;
+    }
+    .history-close {
+        background: none; border: none;
+        color: var(--subtext); cursor: pointer;
+        font-size: 1rem; line-height: 1; padding: 0;
+        transition: color 0.15s;
+    }
+    .history-close:hover { color: var(--text); }
+    .history-body { overflow-y: auto; flex: 1; }
+    .history-item {
+        display: block;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+        text-decoration: none;
+        transition: background 0.12s;
+        cursor: pointer;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-item:hover { background: var(--bg); }
+    .history-item-code {
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--accent2);
+        margin-bottom: 2px;
+    }
+    .history-item-meta {
+        font-size: 0.68rem;
+        color: var(--subtext);
+        margin-bottom: 4px;
+    }
+    .history-item-snippet {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.65rem;
+        color: var(--subtext);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .history-empty {
+        padding: 24px 12px;
+        text-align: center;
+        font-size: 0.8rem;
+        color: var(--subtext);
+    }
+
+    /* ── User chip in topbar ── */
+    .user-chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 4px 12px 4px 8px;
+        font-size: 0.78rem;
+        color: var(--text);
+        cursor: pointer;
+        transition: border-color 0.15s;
+    }
+    .user-chip:hover { border-color: var(--accent); }
+    .user-avatar {
+        width: 20px; height: 20px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #D7A86E, #B97A57);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.65rem;
+        font-weight: 700;
+        color: #fff;
+        flex-shrink: 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Top Bar -->
+<div class="topbar">
+    <div class="topbar-left">
+        <a href="/" class="logo-sm">⚡ CodeSync</a>
+        <div class="topbar-divider"></div>
+
+        <select class="lang-select" id="lang-select">
+            {% for value, label in language_choices %}
+            <option value="{{ value }}" {% if value == room.language %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <div class="topbar-divider"></div>
+
+        <div class="users-bar">
+            <div class="status-dot"></div>
+            <span class="user-count"><span id="user-count">1</span> online</span>
+        </div>
+
+        <div class="room-chip">{{ room.room_code }}</div>
+    </div>
+
+    <div class="topbar-right">
+        <!-- History button (only when logged in) -->
+        {% if user_authenticated %}
+        <button class="btn" id="history-btn" onclick="toggleHistory()">🕘 History</button>
+        {% endif %}
+
+        <button class="btn" onclick="newSession()">+ New</button>
+        <button class="btn btn-primary" onclick="openShareModal()">🔗 Share</button>
+
+        <!-- Auth area -->
+        {% if user_authenticated %}
+        <div class="user-chip" onclick="logoutUser()">
+            <div class="user-avatar">{{ username|slice:":1"|upper }}</div>
+            <span>{{ username }}</span>
+        </div>
+        {% else %}
+        <button class="btn btn-ghost" onclick="openAuthModal('login')">Log in</button>
+        <button class="btn btn-primary" onclick="openAuthModal('signup')">Sign up</button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Editor -->
+<div class="editor-wrapper">
+    <div id="monaco-editor"></div>
+</div>
+
+<!-- Status Bar -->
+<div class="statusbar">
+    <span id="save-status">✓ Saved</span>
+    <span id="cursor-pos">Ln 1, Col 1</span>
+    <span>{{ room.room_code }}</span>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="share-modal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeShareModal()">×</button>
+        <h2>🔗 Share this session</h2>
+        <p>Anyone with this link can view and edit the code in real time.</p>
+        <div class="share-code">{{ room.room_code }}</div>
+        <div class="modal-url" id="share-url">{{ room_url }}</div>
+        <div class="modal-actions">
+            <button class="btn btn-primary" onclick="copyLink()">📋 Copy Link</button>
+            <button class="btn" onclick="toggleMailBox()">✉️ Email it</button>
+            <button class="btn" onclick="closeShareModal()">Close</button>
+        </div>
+
+        <form class="mail-box" id="mail-box">
+            <input type="text" id="mail-to" placeholder="friend@email.com, another@email.com" required>
+            <input type="text" id="mail-name" maxlength="60"
+                   placeholder="{% if user_authenticated %}Your name ({{ username }}){% else %}Your name (optional){% endif %}">
+            <textarea id="mail-msg" rows="2" maxlength="500" placeholder="Message (optional)"></textarea>
+            <button type="submit" class="btn btn-primary" id="mail-send" style="justify-content:center;">Send email</button>
+            <div class="mail-status" id="mail-status"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Auth Modal -->
+<div class="modal-overlay" id="auth-modal">
+    <div class="modal">
+        <button class="modal-close" onclick="closeAuthModal()">×</button>
+        <h2>Welcome to CodeSync</h2>
+        <p>Sign up or log in to save your session history.</p>
+
+        <div class="auth-tabs">
+            <button class="auth-tab active" id="tab-login"  onclick="switchTab('login')">Log in</button>
+            <button class="auth-tab"        id="tab-signup" onclick="switchTab('signup')">Sign up</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="form-login" class="auth-form">
+            <input type="email"    id="login-email"    placeholder="Email address" />
+            <input type="password" id="login-password" placeholder="Password" />
+            <div class="auth-error" id="login-error"></div>
+            <button class="btn btn-primary" style="justify-content:center;" onclick="submitLogin()">Log in</button>
+        </div>
+
+        <!-- Signup Form -->
+        <div id="form-signup" class="auth-form" style="display:none;">
+            <input type="text"     id="signup-username" placeholder="Username" />
+            <input type="email"    id="signup-email"    placeholder="Email address" />
+            <input type="password" id="signup-password" placeholder="Password (min 6 chars)" />
+            <div class="auth-error" id="signup-error"></div>
+            <button class="btn btn-primary" style="justify-content:center;" onclick="submitSignup()">Create account</button>
+        </div>
+    </div>
+</div>
+
+<!-- Live Preview Panel -->
+<div class="live-preview" id="live-preview">
+    <div class="preview-header">
+        <div style="display:flex;align-items:center;gap:6px;">
+            <div class="preview-dot"></div>
+            <span>LIVE PREVIEW saved for 24 Hours</span>
+        </div>
+        <button class="preview-close" onclick="document.getElementById('live-preview').style.display='none'">×</button>
+    </div>
+    <div class="preview-body">
+        <pre id="preview-content">// Start coding here...  </pre>
+    </div>
+</div>
+
+<!-- History Panel -->
+<div class="history-panel" id="history-panel">
+    <div class="history-header">
+        <span>🕘 RECENT SESSIONS</span>
+        <button class="history-close" onclick="toggleHistory()">×</button>
+    </div>
+    <div class="history-body" id="history-body">
+        <div class="history-empty">Loading...</div>
+    </div>
+</div>
+
+
+<div class="modal-overlay" id="logout-modal">
+    <div class="modal" style="max-width:420px;">
+        <h2>🚪 Logout</h2>
+
+        <p>
+            Are you sure you want to logout from your CodeSync account?
+        </p>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:25px;">
+            <button class="btn" onclick="closeLogoutModal()">
+                Cancel
+            </button>
+
+            <button class="btn btn-primary" onclick="confirmLogout()">
+                Logout
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const ROOM_CODE        = "{{ room.room_code }}";
+    const INITIAL_CONTENT  = "{{ room.content|escapejs }}";
+    const INITIAL_LANGUAGE = "{{ room.language }}";
+    const IS_AUTHENTICATED = {{ user_authenticated|yesno:"true,false" }};
+
+    // ── Monaco Setup ──
+    require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
+
+    let editor;
+    let isRemoteUpdate = false;
+    let saveTimer;
+
+    require(['vs/editor/editor.main'], function () {
+
+        monaco.editor.defineTheme('codesync-warm', {
+            base: 'vs',
+            inherit: true,
+            rules: [
+                { token: 'comment',  foreground: 'A08878', fontStyle: 'italic' },
+                { token: 'keyword',  foreground: 'A0522D', fontStyle: 'bold'   },
+                { token: 'string',   foreground: '6A8E4E'                       },
+                { token: 'number',   foreground: 'B97A57'                       },
+                { token: 'type',     foreground: '9A6B2E'                       },
+            ],
+            colors: {
+                'editor.background':              '#FFF8F2',
+                'editor.foreground':              '#2E2A27',
+                'editor.lineHighlightBackground': '#F3DCC340',
+                'editor.selectionBackground':     '#D7A86E55',
+                'editorCursor.foreground':        '#B97A57',
+                'editorLineNumber.foreground':    '#C4AFA4',
+                'editorLineNumber.activeForeground': '#7B6D64',
+                'editorBracketMatch.border':      '#B97A57',
+                'scrollbarSlider.background':     '#D7A86E40',
+                'minimap.background':             '#FFF8F2',
+                'editorWidget.background':        '#FFFFFF',
+                'editorSuggestWidget.selectedBackground': '#F3DCC3',
+                'list.activeSelectionBackground': '#D7A86E',
+                'list.activeSelectionForeground': '#FFFFFF',
+                'focusBorder':                    '#D7A86E',
+            }
+        });
+
+        editor = monaco.editor.create(document.getElementById('monaco-editor'), {
+            value:    INITIAL_CONTENT || '// Start coding here...\n',
+            language: INITIAL_LANGUAGE || 'javascript',
+            theme:    'codesync-warm',
+            fontSize: 14,
+            fontFamily: "'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace",
+            fontLigatures: true,
+            minimap:  { enabled: true },
+            wordWrap: 'on',
+            automaticLayout: true,
+            scrollBeyondLastLine: false,
+            renderWhitespace: 'selection',
+            bracketPairColorization: { enabled: true },
+            padding: { top: 14 },
+            smoothScrolling: true,
+            cursorBlinking: 'smooth',
+            cursorSmoothCaretAnimation: 'on',
+        });
+
+        updatePreview(INITIAL_CONTENT || '// Start coding here...\n');
+
+        editor.onDidChangeCursorPosition((e) => {
+            document.getElementById("cursor-pos").textContent =
+                `Ln ${e.position.lineNumber}, Col ${e.position.column}`;
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "cursor_move", line: e.position.lineNumber, col: e.position.column }));
+            }
+        });
+
+        editor.onDidChangeModelContent(() => {
+            if (isRemoteUpdate) return;
+            const content = editor.getValue();
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: "code_change", content }));
+            }
+            document.getElementById("save-status").textContent = "● Saving...";
+            document.getElementById("save-status").style.color = "#D7A86E";
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                document.getElementById("save-status").textContent = "✓ Saved";
+                document.getElementById("save-status").style.color = "var(--green)";
+            }, 800);
+            updatePreview(content);
+        });
+
+        connectWebSocket();
+    });
+
+    // ── Live Preview ──
+    function updatePreview(content) {
+        const el = document.getElementById('preview-content');
+        if (el) el.textContent = content.split('\n').slice(0, 40).join('\n');
+    }
+
+    // ── Language Change ──
+    document.getElementById('lang-select').addEventListener('change', function () {
+        const lang = this.value;
+        if (editor) monaco.editor.setModelLanguage(editor.getModel(), lang);
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'language_change', language: lang }));
+        }
+    });
+
+    // ── WebSocket ──
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const wsUrl = `${wsProtocol}://${window.location.host}/ws/editor/${ROOM_CODE}/`;
+    let ws;
+
+    function connectWebSocket() {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => console.log('WebSocket connected');
+
+        ws.onmessage = (event) => {
+            if (!editor || typeof monaco === "undefined") return;
+            const data = JSON.parse(event.data);
+
+            if (data.type === 'init') {
+                isRemoteUpdate = true;
+                if (data.content) { editor.setValue(data.content); updatePreview(data.content); }
+                if (data.language) {
+                    monaco.editor.setModelLanguage(editor.getModel(), data.language);
+                    document.getElementById('lang-select').value = data.language;
+                }
+                isRemoteUpdate = false;
+            }
+            else if (data.type === 'code_change') {
+                isRemoteUpdate = true;
+                const pos = editor.getPosition();
+                editor.setValue(data.content);
+                editor.setPosition(pos);
+                updatePreview(data.content);
+                isRemoteUpdate = false;
+            }
+            else if (data.type === 'language_change') {
+                monaco.editor.setModelLanguage(editor.getModel(), data.language);
+                document.getElementById('lang-select').value = data.language;
+            }
+            else if (data.type === 'user_joined' || data.type === 'user_left') {
+                document.getElementById('user-count').textContent = data.user_count;
+            }
+        };
+
+        ws.onclose = () => { console.log('WS closed, reconnecting...'); setTimeout(connectWebSocket, 2000); };
+        ws.onerror = (err) => console.error('WS error', err);
+    }
+
+    // ── Share Modal ──
+    function openShareModal()  { document.getElementById('share-modal').classList.add('open'); }
+    function closeShareModal() { document.getElementById('share-modal').classList.remove('open'); }
+    document.getElementById('share-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeShareModal();
+    });
+    function copyLink() {
+        const url = document.getElementById('share-url').textContent;
+        navigator.clipboard.writeText(url).then(() => { showToast('✓ Link copied!'); closeShareModal(); });
+    }
+
+    // ── Email the room code ──
+    function toggleMailBox() {
+        const box = document.getElementById('mail-box');
+        box.classList.toggle('show');
+        if (box.classList.contains('show')) document.getElementById('mail-to').focus();
+    }
+    document.getElementById('mail-box').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const status = document.getElementById('mail-status');
+        const btn    = document.getElementById('mail-send');
+        status.className = 'mail-status'; status.textContent = '';
+        btn.disabled = true; btn.textContent = 'Sending…';
+        try {
+            const res = await fetch('/api/send-share-email/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify({
+                    code:    ROOM_CODE,
+                    emails:  document.getElementById('mail-to').value,
+                    name:    document.getElementById('mail-name').value,
+                    message: document.getElementById('mail-msg').value,
+                }),
+            });
+            const data = await res.json().catch(() => ({ success: false, error: 'Could not send the email.' }));
+            if (!data.success) throw new Error(data.error);
+            status.classList.add('ok');
+            status.textContent = '✓ Sent to ' + data.sent_to.join(', ')
+                + (data.confirmation ? '. A copy was sent to you too.' : '.');
+            document.getElementById('mail-to').value = '';
+            document.getElementById('mail-msg').value = '';
+        } catch (err) {
+            status.classList.add('err');
+            status.textContent = err.message;
+        }
+        btn.disabled = false; btn.textContent = 'Send email';
+    });
+
+    // ── Toast ──
+    function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.style.background = isError ? '#C0614A' : 'var(--green)';
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function newSession() {
+        if (confirm('Open a new empty session?')) window.open('/new/', '_blank');
+    }
+
+    // ── CSRF helper ──
+    function getCookie(name) {
+        const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+        return v ? v.pop() : '';
+    }
+
+    // ── Auth Modal ──
+    function openAuthModal(tab) {
+        document.getElementById('auth-modal').classList.add('open');
+        switchTab(tab || 'login');
+    }
+    function closeAuthModal() {
+        document.getElementById('auth-modal').classList.remove('open');
+    }
+    document.getElementById('auth-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeAuthModal();
+    });
+
+    function switchTab(tab) {
+        document.getElementById('form-login').style.display  = tab === 'login'  ? 'flex' : 'none';
+        document.getElementById('form-signup').style.display = tab === 'signup' ? 'flex' : 'none';
+        document.getElementById('tab-login').classList.toggle('active',  tab === 'login');
+        document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+        // Clear errors
+        ['login-error', 'signup-error'].forEach(id => {
+            const el = document.getElementById(id);
+            el.textContent = ''; el.classList.remove('show');
+        });
+    }
+
+    function showAuthError(formType, msg) {
+        const el = document.getElementById(formType + '-error');
+        el.textContent = msg;
+        el.classList.add('show');
+    }
+
+    async function submitLogin() {
+        const email    = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        if (!email || !password) { showAuthError('login', 'Please fill in all fields.'); return; }
+
+        const res  = await fetch('/auth/login/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+            body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            showToast('✓ Welcome back, ' + data.username + '!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showAuthError('login', data.error);
+        }
+    }
+
+    async function submitSignup() {
+    const username = document.getElementById('signup-username').value.trim();
+    const email    = document.getElementById('signup-email').value.trim();
+    const password = document.getElementById('signup-password').value;
+
+    if (!username || !email || !password) {
+        showAuthError('signup', 'Please fill in all fields.');
+        return;
+    }
+
+    try {
+        const res = await fetch('/auth/signup/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ username, email, password }),
+        });
+
+        if (!res.headers.get('content-type')?.includes('application/json')) {
+            showAuthError('signup', 'Server error (403). CSRF token missing.');
+            return;
+        }
+
+        const data = await res.json();
+
+        if (data.success) {
+            showToast('✓ Account created! Welcome, ' + data.username + '!');
+            setTimeout(() => location.reload(), 800);
+        } else {
+            showAuthError('signup', data.error);
+        }
+    } catch (err) {
+        showAuthError('signup', 'Network error. Please try again.');
+    }
+}
+
+   function logoutUser() {
+    document.getElementById("logout-modal").classList.add("open");
+        }
+
+        function closeLogoutModal() {
+            document.getElementById("logout-modal").classList.remove("open");
+        }
+
+        async function confirmLogout() {
+
+            await fetch('/auth/logout/', {
+                method: 'GET',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            });
+
+            window.location.reload();
+        }
+
+    // ── History Panel ──
+    let historyLoaded = false;
+
+    function toggleHistory() {
+        const panel = document.getElementById('history-panel');
+        panel.classList.toggle('open');
+        if (panel.classList.contains('open') && !historyLoaded) {
+            loadHistory();
+        }
+    }
+
+    async function loadHistory() {
+        const body = document.getElementById('history-body');
+        body.innerHTML = '<div class="history-empty">Loading...</div>';
+
+        const res  = await fetch('/api/history/');
+        const data = await res.json();
+
+        if (!data.success || !data.history.length) {
+            body.innerHTML = '<div class="history-empty">No sessions yet.<br>Visit rooms to build history.</div>';
+            return;
+        }
+
+        body.innerHTML = data.history.map(item => `
+            <a class="history-item" href="/${item.room_code}/">
+                <div class="history-item-code">${item.room_code}</div>
+                <div class="history-item-meta">${item.language} &middot; ${item.visited_at}</div>
+                <div class="history-item-snippet">${escapeHtml(item.content_snippet) || '(empty)'}</div>
+            </a>
+        `).join('');
+
+        historyLoaded = true;
+    }
+
+    function escapeHtml(str) {
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+</script>
+{% endblock %}

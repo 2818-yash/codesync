@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CodeSync{% endblock %}</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background: #FFF8F2;
+            color: #2E2A27;
+            height: 100vh;
+            overflow: hidden;
+        }
+        button, input, select, textarea { font-family: inherit; }
+        :root {
+                --bg:       #FFF8F2;
+                --surface:  #FFFFFF;
+                --surface2: #F3DCC3;
+                --accent:   #D7A86E;
+                --accent2:  #B97A57;
+                --green:    #7BAE7F;
+                --red:      #C0614A;
+                --text:     #2E2A27;
+                --subtext:  #7B6D64;
+                --border:   #F0E3D5;
+            }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <form style="display:none">{% csrf_token %}</form>
+    {% block content %}{% endblock %}
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

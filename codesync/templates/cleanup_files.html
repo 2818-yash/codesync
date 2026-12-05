@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Cleanup Shared Files</title>
+  <style>
+    body { font-family: 'Times New Roman', Times, serif; max-width: 480px; margin: 60px auto; padding: 0 20px; }
+    .warn {
+      background: #fff3cd; border: 1px solid #ffe69c; border-radius: 8px;
+      padding: 16px; margin: 20px 0;
+    }
+    button {
+      padding: 10px 20px; border: none; border-radius: 8px;
+      background: #c0392b; color: white; font-size: 15px; cursor: pointer;
+    }
+    button:disabled { background: #aaa; cursor: not-allowed; }
+    #status { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <h2>⚠️ Cleanup Shared Files</h2>
+
+  <div class="warn">
+    Currently stored: <strong>{{ total_count }}</strong> file(s),
+    <strong>{{ total_mb }} MB</strong> total.<br><br>
+    This will <strong>permanently delete every shared file</strong> — both the
+    database records and the files on disk. This cannot be undone.
+  </div>
+
+  <button id="cleanupBtn" onclick="runCleanup()">Delete all {{ total_count }} files</button>
+  <div id="status"></div>
+
+  <script>
+    function getCookie(name) {
+      const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+      return match ? match.pop() : '';
+    }
+
+    async function runCleanup() {
+      if (!confirm('Are you absolutely sure? This deletes ALL shared files permanently.')) return;
+
+      const btn = document.getElementById('cleanupBtn');
+      const status = document.getElementById('status');
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+
+      try {
+        const res = await fetch(window.location.href, {
+          method: 'POST',
+          headers: { 'X-CSRFToken': getCookie('csrftoken') },
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          status.innerHTML = `Done. Deleted ${data.deleted_count} file(s), freed ${data.freed_mb} MB.`;
+          if (data.errors && data.errors.length) {
+            status.innerHTML += `<br><small>Some files had issues: ${data.errors.join(', ')}</small>`;
+          }
+          btn.style.display = 'none';
+        } else {
+          status.textContent = 'Something went wrong.';
+          btn.disabled = false;
+          btn.textContent = `Delete all {{ total_count }} files`;
+        }
+      } catch (err) {
+        status.textContent = 'Network error: ' + err.message;
+        btn.disabled = false;
+        btn.textContent = `Delete all {{ total_count }} files`;
+      }
+    }
+  </script>
+</body>
+</html>
