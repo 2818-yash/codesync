@@ -230,28 +230,50 @@
   /* ── Footer credit ── */
   .footer {
     text-align: center;
-    padding: 18px 25px 22px;
-    font-size: 0.925rem;
+    padding: 16px 25px 24px;
     color: var(--subtext);
   }
+  /* line with a bright strip sweeping across it */
+  .footer-line {
+    position: relative;
+    width: 200px; height: 3px;
+    margin: 0 auto 14px;
+    border-radius: 3px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .footer-line span {
+    position: absolute; top: 0; left: -45%;
+    width: 45%; height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--accent2), var(--accent), transparent);
+    animation: sweep 2.4s ease-in-out infinite;
+  }
+  .credit-label {
+    font-size: 0.8rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    animation: creditIn 0.6s ease 0.5s both;
+  }
   .credit {
+    display: inline-block;
+    font-size: 1.75rem;
     font-weight: 700;
-    background: linear-gradient(90deg, #B97A57, #D7A86E, #E8C39A, #D7A86E, #B97A57);
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, #B97A57, #C98F5E, #E2B37F, #C98F5E, #B97A57);
     background-size: 200% auto;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: shine 3.5s linear infinite;
+    animation: creditIn 0.7s ease 0.7s both, shine 3.5s linear 1.4s infinite;
+    transition: transform 0.2s ease;
+    cursor: default;
   }
-  .heart { display: inline-block; animation: beat 1.2s ease-in-out infinite; }
-  @keyframes shine { to { background-position: 200% center; } }
-  @keyframes beat  { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
-  .footer-line {
-    width: 62px; height: 2px; margin: 0 auto 12px; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    background-size: 200% 100%;
-    animation: shine 2.5s linear infinite;
-  }
+  .credit:hover { transform: translateY(-3px) scale(1.04); }
+  @keyframes creditIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes shine    { to { background-position: 200% center; } }
+  @keyframes sweep    { to { left: 100%; } }
 
   /* ── Modals (auth / welcome / logout) ── */
   .modal-overlay {
@@ -415,8 +437,9 @@
 </main>
 
 <footer class="footer">
-  <div class="footer-line"></div>
-  Developed with <span class="heart">❤️</span> by <span class="credit">Yash R. Srivastava</span>
+  <div class="footer-line"><span></span></div>
+  <div class="credit-label">Developed by</div>
+  <div class="credit">Yash R. Srivastava</div>
 </footer>
 
 <!-- ── Auth Modal ── -->
