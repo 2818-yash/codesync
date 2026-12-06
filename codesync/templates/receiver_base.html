@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}CodeSync{% endblock %}</title>
+<style>
+  /* Shared look for the pages a receiver sees: the file page, "expired" and "not found". Same colours and fonts as the home page. */
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --night: #070816; --blue: #3D5BFF; --blue-dk: #2F4BE0;
+    --peri: #C7D2FE; --peri-lt: #9DB0FF;
+    --text: #0B0D1A; --subtext: #5B6078; --border: #E6E9F5; --soft: #F6F8FF;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    font-family: var(--font); color: #FFFFFF;
+    background:
+      radial-gradient(1100px 760px at 0% 100%, #2F4BE0 0%, rgba(47,75,224,0.35) 38%, rgba(7,8,22,0) 72%),
+      var(--night);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--peri-lt); outline-offset: 2px; }
+
+  .navbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 20px 40px; }
+  .nav-logo { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 22px; letter-spacing: -0.3px; color: #FFFFFF; text-decoration: none; }
+  .nav-logo svg { width: 24px; height: 24px; fill: #6E85FF; }
+  .nav-cta { background: #FFFFFF; color: var(--text); text-decoration: none; font-weight: 600; font-size: 15px; padding: 11px 18px; border-radius: 10px; transition: transform .15s; }
+  .nav-cta:hover { transform: translateY(-1px); }
+
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card {
+    width: 100%; max-width: 520px;
+    background: #FFFFFF; color: var(--text);
+    border-radius: 20px; padding: 30px;
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.7);
+    text-align: center;
+    animation: fadeUp .5s ease both;
+  }
+  .eyebrow { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); background: #EEF1FF; padding: 6px 12px; border-radius: 999px; }
+  .card h1 { font-size: 24px; font-weight: 700; margin-top: 14px; word-break: break-word; }
+  .card p  { color: var(--subtext); font-size: 15px; line-height: 1.6; margin-top: 8px; }
+  .icon-box { width: 72px; height: 72px; margin: 0 auto; border-radius: 18px; display: flex; align-items: center; justify-content: center; }
+  .icon-box svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; margin-top: 22px; padding: 15px;
+    border-radius: 12px; border: none;
+    background: var(--blue); color: #FFFFFF;
+    font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+    transition: background .15s, transform .15s;
+  }
+  .btn:hover { background: var(--blue-dk); transform: translateY(-1px); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn.ghost { background: var(--soft); color: var(--text); margin-top: 10px; }
+  .btn.ghost:hover { background: #EEF1FF; }
+
+  .footer { text-align: center; padding: 6px 20px 26px; }
+  .footer-line { position: relative; width: 200px; height: 3px; margin: 0 auto 14px; border-radius: 3px; background: #1E2347; overflow: hidden; }
+  .footer-line span { position: absolute; top: 0; left: -45%; width: 45%; height: 100%; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--blue), var(--peri-lt), transparent); animation: sweep 2.4s ease-in-out infinite; }
+  .credit-label { font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: #A9B1D6; margin-bottom: 4px; }
+  .credit { display: inline-block; font-size: 24px; font-weight: 700; background: linear-gradient(90deg, #6E85FF, #C7D2FE, #FFFFFF, #C7D2FE, #6E85FF); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: shine 4s linear infinite; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes shine  { to { background-position: 200% center; } }
+  @keyframes sweep  { to { left: 100%; } }
+
+  @media (max-width: 600px) {
+    .navbar { padding: 16px 20px; }
+    .card { padding: 22px; border-radius: 16px; }
+    .card h1 { font-size: 20px; }
+    .credit { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  {% block extra_style %}{% endblock %}
+</style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="nav-logo" aria-label="CodeSync home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+      CodeSync
+    </a>
+    <a href="/" class="nav-cta">Share your own</a>
+  </nav>
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="footer-line"><span></span></div>
+    <div class="credit-label">Developed by</div>
+    <div class="credit">Yash R. Srivastava</div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

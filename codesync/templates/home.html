@@ -1,339 +1,331 @@
 {% extends 'base.html' %}
-{% block title %}CodeSync{% endblock %}
+{% block title %}CodeSync — share code and files with one short code{% endblock %}
 
 {% block extra_head %}
 <style>
+  /* Normal website fonts: whatever the device already has (Segoe UI on Windows, San Francisco on Mac, Roboto on Android) */
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --night:   #070816;
+    --blue:    #3D5BFF;
+    --blue-dk: #2F4BE0;
+    --peri:    #C7D2FE;
+    --peri-lt: #9DB0FF;
+    --coral:   #F6B9AE;
+    --orange:  #F2552C;
+    /* light colours used inside the white card and the popups */
+    --bg:       #F6F8FF;
+    --surface:  #FFFFFF;
+    --surface2: #DDE4FF;
+    --accent:   #3D5BFF;
+    --accent2:  #2F4BE0;
+    --text:     #0B0D1A;
+    --subtext:  #5B6078;
+    --border:   #E6E9F5;
+    --red:      #D2362F;
+    --green:    #2E9E5B;
+  }
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: var(--bg);
-    font-family: 'Times New Roman', Times, serif;
-    color: var(--text);
+    font-family: var(--font);
+    color: #FFFFFF;
+    background:
+      radial-gradient(1100px 760px at 0% 100%, #2F4BE0 0%, rgba(47,75,224,0.35) 38%, rgba(7,8,22,0) 72%),
+      var(--night);
+    background-attachment: fixed;
     min-height: 100vh;
     height: auto;
     overflow: auto;
     display: flex;
     flex-direction: column;
+    -webkit-font-smoothing: antialiased;
   }
+  button, input, textarea, select { font-family: inherit; }
+  a { color: var(--peri-lt); }
+  :focus-visible { outline: 2px solid var(--peri-lt); outline-offset: 2px; }
 
   /* ── Navbar ── */
   .navbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 30px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    padding: 20px 40px;
   }
   .nav-logo {
-    font-family: 'Times New Roman', Times, serif;
-    font-weight: 800;
-    font-size: 1.312rem;
-    letter-spacing: -0.5px;
-    text-decoration: none;
-    background: linear-gradient(135deg, #D7A86E, #B97A57);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    display: flex; align-items: center; gap: 9px;
+    font-weight: 700; font-size: 22px; letter-spacing: -0.3px;
+    color: #FFFFFF; text-decoration: none;
   }
+  .nav-logo svg { width: 24px; height: 24px; fill: #6E85FF; }
   .nav-right { display: flex; align-items: center; gap: 10px; }
   .nav-btn {
-    font-family: inherit;
-    font-size: 0.95rem;
-    font-weight: 600;
-    padding: 8px 18px;
-    border-radius: 9px;
-    cursor: pointer;
-    border: 1px solid var(--border);
-    transition: all .15s;
+    font-size: 15px; font-weight: 600;
+    padding: 11px 18px; border-radius: 10px; border: none;
+    cursor: pointer; transition: background .15s, transform .15s;
   }
-  .nav-btn-ghost   { background: var(--surface); color: var(--text); }
-  .nav-btn-ghost:hover { border-color: var(--accent); }
-  .nav-btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .nav-btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .nav-btn:hover { transform: translateY(-1px); }
+  .nav-btn-ghost   { background: #FFFFFF; color: var(--text); }
+  .nav-btn-primary { background: var(--blue); color: #FFFFFF; }
+  .nav-btn-primary:hover { background: var(--blue-dk); }
   .nav-user-chip {
-    display: flex; align-items: center; gap: 9px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 25px;
-    padding: 5px 15px 5px 8px;
-    font-size: 1rem;
-    cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    background: #FFFFFF; color: var(--text);
+    border-radius: 999px; padding: 6px 14px 6px 6px;
+    font-size: 15px; font-weight: 500; cursor: pointer; border: none;
   }
-  .nav-user-chip:hover { border-color: var(--accent); }
   .nav-avatar {
-    width: 28px; height: 28px; border-radius: 50%;
-    background: linear-gradient(135deg, #D7A86E, #B97A57);
-    color: #fff; font-size: 0.85rem; font-weight: 700;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--blue); color: #FFFFFF;
+    font-size: 13px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
   }
 
-  /* ── Main ── */
+  /* ── Main layout: card on the left, headline + tiles on the right ── */
   .home {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 50px 25px 30px;
+    display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 56px;
+    width: 100%; max-width: 1360px; margin: 0 auto;
+    padding: 20px 40px 28px;
   }
-  .fade-up { opacity: 0; transform: translateY(15px); animation: fadeUp .6s ease forwards; }
-  .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; }
-  .d3 { animation-delay: .25s; } .d4 { animation-delay: .35s; }
+  .fade-up { opacity: 0; transform: translateY(12px); animation: fadeUp .6s ease forwards; }
+  .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; } .d3 { animation-delay: .25s; }
   @keyframes fadeUp { to { opacity: 1; transform: none; } }
 
-  .title {
-    font-family: 'Times New Roman', Times, serif;
-    font-size: 2.375rem;
-    font-weight: 800;
-    letter-spacing: -1px;
-    text-align: center;
+  /* the white card */
+  .card {
+    flex: 0 1 440px; min-width: 300px;
+    background: #FFFFFF; color: var(--text);
+    border-radius: 20px; padding: 18px;
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.7);
   }
-  .title span { color: var(--accent2); }
-  .desc {
-    margin-top: 10px;
-    color: var(--subtext);
-    font-size: 1.075rem;
-    text-align: center;
-    max-width: 500px;
-    line-height: 1.55;
-  }
-
-  /* ── 3 Tabs ── */
-  .tabs {
-    margin-top: 30px;
-    width: 100%;
-    max-width: 600px;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-  }
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .tab {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 10px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .15s, background .15s, transform .15s;
-    font-family: inherit;
-    color: var(--text);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 14px 6px; border-radius: 12px;
+    border: 1px solid #EEF1FF; background: #EEF1FF; color: var(--text);
+    cursor: pointer; transition: border-color .15s, background .15s;
   }
-  .tab:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .tab.active { border-color: var(--accent); background: var(--surface2); }
-  .tab-icon  { font-size: 1.375rem; display: block; margin-bottom: 5px; }
-  .tab-name  { font-size: 1rem; font-weight: 600; display: block; }
-  .tab-hint  { font-size: 0.825rem; color: var(--subtext); display: block; margin-top: 2px; }
+  .tab:hover { border-color: var(--peri); }
+  .tab.active { border-color: var(--blue); background: var(--surface2); }
+  .tab svg { width: 22px; height: 22px; stroke: var(--blue); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tab-name { font-size: 15px; font-weight: 600; }
+  .tab-hint { font-size: 12px; color: var(--subtext); }
 
   .panel {
-    margin-top: 12px;
-    width: 100%;
-    max-width: 600px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 22px;
-    box-shadow: 0 15px 38px -22px rgba(185,122,87,0.45);
+    margin-top: 14px;
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px;
   }
   .pane { display: none; }
   .pane.show { display: block; animation: fadeUp .3s ease forwards; }
-  .pane p { color: var(--subtext); font-size: 1rem; margin-bottom: 15px; line-height: 1.5; }
+  .pane > p { color: var(--subtext); font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
 
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: 600;
-    padding: 11px 20px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text);
-    text-decoration: none;
-    cursor: pointer;
-    transition: all .15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font-size: 15px; font-weight: 600;
+    padding: 12px 18px; border-radius: 10px;
+    border: 1px solid var(--border); background: #FFFFFF; color: var(--text);
+    text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s;
   }
-  .btn:hover { border-color: var(--accent); }
-  .btn.primary, .btn.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover, .btn.btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
-  .btn.secondary { background: var(--surface); }
-  .btn.full { width: 100%; }
+  .btn:hover { border-color: var(--peri); }
+  .btn.primary, .btn.btn-primary { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
+  .btn.primary:hover, .btn.btn-primary:hover { background: var(--blue-dk); border-color: var(--blue-dk); }
+  .btn.full { width: 100%; padding: 14px; }
+  .btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .btn:disabled { background: #C9D0EA !important; border-color: #C9D0EA !important; color: #FFFFFF; cursor: not-allowed; }
 
-  .join-row { display: flex; gap: 10px; }
-  .join-row input {
-    flex: 1;
-    font-family: 'Times New Roman', Times, serif;
-    font-size: 1.062rem;
-    padding: 11px 15px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--text);
-    outline: none;
-    text-transform: none;
-  }
-  .join-row input:focus { border-color: var(--accent); }
-  .join-error { color: var(--red); font-size: 1rem; margin-top: 10px; min-height: 1em; }
-
-  /* ── Inline upload (Files tab) ── */
+  /* upload */
   .dropzone {
-    display: block;
-    border: 1.5px dashed #E3CFB8;
-    border-radius: 12px;
-    padding: 28px 18px;
-    text-align: center;
-    cursor: pointer;
-    background: var(--bg);
-    margin-bottom: 12px;
-    transition: border-color .2s, background .2s;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    padding: 28px 14px; margin-bottom: 12px;
+    border: 1.5px dashed #B9C3F5; border-radius: 12px; background: var(--bg);
+    text-align: center; cursor: pointer; transition: border-color .2s, background .2s;
   }
-  .dropzone:hover   { border-color: var(--accent); }
-  .dropzone.drag    { border-color: var(--accent2); background: var(--surface2); }
-  .dropzone.picked  { border-style: solid; border-color: var(--accent); }
-  .dropzone input   { display: none; }
-  .dz-icon { width: 32px; height: 32px; color: #C7AE94; display: block; margin: 0 auto 8px; }
-  .dropzone:hover .dz-icon { color: var(--accent2); }
-  .dz-text { display: block; font-size: 1.025rem; font-weight: 600; word-break: break-all; }
-  .dz-sub  { display: block; font-size: 0.875rem; color: var(--subtext); margin-top: 2px; }
-  .btn:disabled { background: #E3D5C5 !important; border-color: #E3D5C5 !important; cursor: not-allowed; }
-  .upload-error { color: var(--red); font-size: 0.95rem; margin-top: 10px; display: none; }
+  .dropzone:hover  { border-color: var(--blue); }
+  .dropzone.drag   { border-color: var(--blue); background: var(--surface2); }
+  .dropzone.picked { border-style: solid; border-color: var(--blue); }
+  .dropzone input  { display: none; }
+  .dz-icon { width: 30px; height: 30px; color: var(--blue); }
+  .dz-text { font-size: 15px; font-weight: 600; word-break: break-all; }
+  .dz-sub  { font-size: 12px; color: var(--subtext); }
+  .upload-note  { margin-top: 10px; text-align: center; font-size: 12px; color: var(--subtext); }
+  .upload-error { color: var(--red); font-size: 13px; margin-top: 10px; display: none; }
+
   .upload-result {
-    display: none;
-    margin-top: 15px;
-    padding: 18px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-    text-align: center;
+    display: none; margin-top: 14px; padding: 16px;
+    border-radius: 12px; background: var(--bg); text-align: center;
   }
   .upload-result.show { display: block; animation: fadeUp .3s ease forwards; }
-  .result-label { font-size: 0.85rem; color: var(--subtext); text-transform: uppercase; letter-spacing: .06em; }
+  .result-label { font-size: 12px; color: var(--subtext); text-transform: uppercase; letter-spacing: .06em; }
   .result-code {
-    font-family: 'Times New Roman', Times, serif;
-    font-size: 2rem;
-    font-weight: 500;
-    color: var(--accent2);
-    letter-spacing: 2px;
-    margin: 5px 0 12px;
+    font-family: var(--mono); font-weight: 700;
+    font-size: 30px; letter-spacing: 3px; color: var(--blue);
+    margin: 4px 0 12px;
   }
-  .result-actions { display: flex; gap: 10px; justify-content: center; }
-  .mail-box { display: none; margin-top: 15px; text-align: left; flex-direction: column; gap: 9px; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .mail-box { display: none; margin-top: 12px; text-align: left; flex-direction: column; gap: 8px; }
   .mail-box.show { display: flex; animation: fadeUp .3s ease forwards; }
-  .mail-box input, .mail-box textarea {
-    width: 100%; font-family: inherit; font-size: 1rem;
-    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); outline: none; resize: vertical;
+  .mail-box input, .mail-box textarea, .join-row input {
+    width: 100%; font-size: 15px; color: var(--text);
+    padding: 11px 13px; border-radius: 10px;
+    border: 1px solid #D5DCF5; background: #FFFFFF; outline: none; resize: vertical;
   }
-  .mail-box input:focus, .mail-box textarea:focus { border-color: var(--accent); }
-  .mail-status { font-size: 0.95rem; min-height: 1em; text-align: center; }
-  .mail-status.ok  { color: #5E9461; }
+  .mail-box input:focus, .mail-box textarea:focus, .join-row input:focus { border-color: var(--blue); }
+  .mail-status { font-size: 13px; min-height: 1em; text-align: center; }
+  .mail-status.ok  { color: var(--green); }
   .mail-status.err { color: var(--red); }
 
-  /* ── Footer credit ── */
-  .footer {
-    text-align: center;
-    padding: 16px 25px 24px;
-    color: var(--subtext);
+  /* open a code */
+  .join-row { display: flex; gap: 8px; }
+  .join-row input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 17px; letter-spacing: 2px; background: var(--bg); }
+  .join-error { color: var(--red); font-size: 13px; margin-top: 8px; min-height: 1em; }
+
+  /* ── Hero ── */
+  .hero {
+    flex: 999 1 560px; min-width: 0;
+    position: relative; min-height: 600px;
+    display: flex; flex-direction: column; justify-content: flex-end;
   }
-  /* line with a bright strip sweeping across it */
-  .footer-line {
+  .hero h1 {
     position: relative;
-    width: 200px; height: 3px;
-    margin: 0 auto 14px;
-    border-radius: 3px;
-    background: var(--border);
-    overflow: hidden;
+    font-size: 108px; font-weight: 800; line-height: 0.95; letter-spacing: -3.5px;
+  }
+  .hero h1 span { color: var(--peri-lt); }
+  .hero p {
+    position: relative; margin-top: 22px; max-width: 480px;
+    font-size: 18px; line-height: 1.6; color: #C9CEE8;
+  }
+  .hero p code { font-family: var(--mono); color: #FFFFFF; }
+
+  .tiles { position: absolute; inset: 0; pointer-events: none; }
+  .tile { position: absolute; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; }
+  .t-code { top: 10px; right: 40px; padding: 16px 28px; border-radius: 16px; background: var(--peri); color: #3B32D9; font-size: 34px; letter-spacing: 4px; box-shadow: 0 20px 40px -18px rgba(120,140,255,0.55); }
+  .t-py   { top: 170px; right: 250px; width: 96px;  height: 96px;  border-radius: 18px; background: #4F63FF; color: #FFFFFF; font-size: 26px; }
+  .t-zip  { top: 140px; right: 60px;  width: 110px; height: 110px; border-radius: 20px; background: var(--coral); color: #B8320B; font-size: 28px; }
+  .t-pdf  { top: 275px; right: 70px;  width: 92px;  height: 92px;  border-radius: 18px; background: var(--orange); color: #FFFFFF; font-size: 24px; }
+  .snippet {
+    position: absolute; top: 40px; left: 60px; width: 300px;
+    background: #0D0F22; border: 1px solid #262B52; border-radius: 14px;
+    padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.7; color: #FFFFFF;
+    box-shadow: 0 24px 50px -24px rgba(0,0,0,0.8);
+  }
+  .snippet .dots { display: flex; gap: 6px; margin-bottom: 10px; }
+  .snippet .dots i { width: 10px; height: 10px; border-radius: 50%; }
+  .k { color: #FF7A59; } .f { color: #8EA2FF; } .pu { color: #8E95BA; } .c { color: #6C7396; }
+  .live {
+    position: absolute; top: 190px; left: 60px;
+    display: flex; align-items: center; gap: 10px;
+    background: #FFFFFF; color: var(--text);
+    border-radius: 999px; padding: 8px 16px 8px 8px; font-size: 14px; font-weight: 500;
+  }
+  .live .av { width: 30px; height: 30px; border-radius: 50%; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: #2E9E5B; }
+  .fa { animation: floatA 6s ease-in-out infinite; }
+  .fb { animation: floatB 7s ease-in-out infinite; }
+  .fc { animation: floatC 8s ease-in-out infinite; }
+  @keyframes floatA { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-12px) rotate(-6deg); } }
+  @keyframes floatB { 0%,100% { transform: translateY(0) rotate(5deg); }  50% { transform: translateY(-10px) rotate(5deg); } }
+  @keyframes floatC { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+  /* ── Footer credit ── */
+  .footer { text-align: center; padding: 6px 20px 26px; }
+  .footer-line {
+    position: relative; width: 200px; height: 3px; margin: 0 auto 14px;
+    border-radius: 3px; background: #1E2347; overflow: hidden;
   }
   .footer-line span {
-    position: absolute; top: 0; left: -45%;
-    width: 45%; height: 100%;
-    border-radius: 3px;
-    background: linear-gradient(90deg, transparent, var(--accent2), var(--accent), transparent);
+    position: absolute; top: 0; left: -45%; width: 45%; height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, transparent, var(--blue), var(--peri-lt), transparent);
     animation: sweep 2.4s ease-in-out infinite;
   }
-  .credit-label {
-    font-size: 0.8rem;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-    animation: creditIn 0.6s ease 0.5s both;
-  }
+  .credit-label { font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: #A9B1D6; margin-bottom: 4px; animation: creditIn .6s ease .5s both; }
   .credit {
-    display: inline-block;
-    font-size: 1.75rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    background: linear-gradient(90deg, #B97A57, #C98F5E, #E2B37F, #C98F5E, #B97A57);
+    display: inline-block; font-size: 28px; font-weight: 700;
+    background: linear-gradient(90deg, #6E85FF, #C7D2FE, #FFFFFF, #C7D2FE, #6E85FF);
     background-size: 200% auto;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: creditIn 0.7s ease 0.7s both, shine 3.5s linear 1.4s infinite;
-    transition: transform 0.2s ease;
-    cursor: default;
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    animation: creditIn .7s ease .7s both, shine 4s linear 1.4s infinite;
+    transition: transform .2s ease;
   }
   .credit:hover { transform: translateY(-3px) scale(1.04); }
   @keyframes creditIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes shine    { to { background-position: 200% center; } }
-  @keyframes sweep    { to { left: 100%; } }
+  @keyframes shine { to { background-position: 200% center; } }
+  @keyframes sweep { to { left: 100%; } }
 
-  /* ── Modals (auth / welcome / logout) ── */
+  /* ── Popups (log in / welcome / log out) ── */
   .modal-overlay {
     display: none; position: fixed; inset: 0; z-index: 100;
-    background: rgba(46,42,39,0.45); backdrop-filter: blur(4px);
-    align-items: center; justify-content: center;
+    background: rgba(7,8,22,0.6); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 16px;
   }
   .modal-overlay.open { display: flex; }
   .modal {
-    position: relative;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 35px;
-    width: 525px; max-width: 94vw;
-    box-shadow: 0 12px 50px rgba(0,0,0,0.14);
+    position: relative; width: 440px; max-width: 100%;
+    background: #FFFFFF; color: var(--text);
+    border-radius: 18px; padding: 30px;
+    box-shadow: 0 30px 70px rgba(0,0,0,0.45);
   }
-  .modal h2 { font-size: 1.438rem; margin-bottom: 8px; }
-  .modal p  { color: var(--subtext); font-size: 1.062rem; margin-bottom: 20px; }
+  .modal h2 { font-size: 22px; margin-bottom: 6px; }
+  .modal p  { color: var(--subtext); font-size: 15px; margin-bottom: 18px; line-height: 1.55; }
   .modal-close {
-    position: absolute; top: 15px; right: 18px;
-    background: none; border: none; font-size: 1.75rem;
-    color: var(--subtext); cursor: pointer;
+    position: absolute; top: 14px; right: 16px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: none; border: none; font-size: 24px; color: var(--subtext); cursor: pointer;
   }
-  .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 22px; }
+  .modal-close:hover { background: var(--bg); }
+  .auth-tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
   .auth-tab {
     flex: 1; padding: 11px 0; background: none; border: none;
     border-bottom: 2px solid transparent;
-    font-family: inherit; font-weight: 600; font-size: 1.1rem;
-    color: var(--subtext); cursor: pointer;
+    font-weight: 600; font-size: 15px; color: var(--subtext); cursor: pointer;
   }
-  .auth-tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
-  .auth-form { display: flex; flex-direction: column; gap: 12px; }
+  .auth-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .auth-form { display: flex; flex-direction: column; gap: 10px; }
   .auth-form input {
-    padding: 12px 16px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--bg);
-    font-family: inherit; font-size: 1.1rem; outline: none;
+    padding: 12px 14px; border-radius: 10px;
+    border: 1px solid #D5DCF5; background: var(--bg);
+    font-size: 15px; color: var(--text); outline: none;
   }
-  .auth-form input:focus { border-color: var(--accent); }
-  .auth-error { display: none; color: var(--red); font-size: 1rem; }
+  .auth-form input:focus { border-color: var(--blue); }
+  .auth-error { display: none; color: var(--red); font-size: 13px; }
   .auth-error.show { display: block; }
   .auth-submit {
-    padding: 14px; border-radius: 10px; border: none;
-    background: var(--accent); color: #fff;
-    font-family: inherit; font-weight: 600; cursor: pointer;
+    padding: 13px; border-radius: 10px; border: none;
+    background: var(--blue); color: #FFFFFF;
+    font-size: 15px; font-weight: 600; cursor: pointer;
   }
-  .auth-submit:hover { background: var(--accent2); }
+  .auth-submit:hover { background: var(--blue-dk); }
+  .welcome-note { background: var(--bg); border-radius: 10px; padding: 14px; margin-bottom: 18px; font-size: 14px; color: var(--text); line-height: 1.55; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
   .toast {
-    position: fixed; bottom: 30px; right: 30px; z-index: 999;
-    padding: 15px 25px; border-radius: 10px;
-    color: #fff; font-weight: 600; font-size: 1.1rem;
-    opacity: 0; transform: translateY(100px); transition: all .3s ease;
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    padding: 12px 20px; border-radius: 10px;
+    color: #FFFFFF; font-weight: 600; font-size: 15px;
+    opacity: 0; transform: translateY(80px); transition: all .3s ease;
   }
   .toast.show { opacity: 1; transform: none; }
 
-  @media (max-width: 560px) {
-    .title { font-size: 2rem; }
+  /* ── Tablet and phone ── */
+  @media (max-width: 1100px) {
+    .hero h1 { font-size: 84px; letter-spacing: -2.5px; }
+    .t-py, .snippet { display: none; }
+  }
+  @media (max-width: 900px) {
+    .navbar { padding: 16px 20px; }
+    .home { padding: 8px 20px 24px; gap: 28px; }
+    .hero { order: -1; min-height: 0; flex-basis: 100%; }
+    .tiles { display: none; }
+    .hero h1 { font-size: 56px; letter-spacing: -1.5px; }
+    .hero p { font-size: 16px; margin-top: 14px; }
+    .card { flex: 1 1 100%; min-width: 0; }
+  }
+  @media (max-width: 420px) {
+    .hero h1 { font-size: 44px; }
     .tab-hint { display: none; }
-    .navbar { padding: 15px 20px; }
+    .nav-btn { padding: 9px 13px; font-size: 14px; }
+    .result-code { font-size: 26px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -346,13 +338,16 @@
 
 <!-- ── Navbar ── -->
 <nav class="navbar">
-  <a href="/" class="nav-logo">⚡ CodeSync</a>
+  <a href="/" class="nav-logo" aria-label="CodeSync home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+    CodeSync
+  </a>
   <div class="nav-right">
     {% if user.is_authenticated %}
-      <div class="nav-user-chip" onclick="logoutUser()">
-        <div class="nav-avatar">{{ user.username|slice:":1"|upper }}</div>
+      <button class="nav-user-chip" onclick="logoutUser()" title="Log out">
+        <span class="nav-avatar">{{ user.username|slice:":1"|upper }}</span>
         <span>{{ user.username }}</span>
-      </div>
+      </button>
     {% else %}
       <button class="nav-btn nav-btn-ghost" onclick="openAuthModal('login')">Log in</button>
       <button class="nav-btn nav-btn-primary" onclick="openAuthModal('signup')">Sign up</button>
@@ -362,78 +357,108 @@
 
 <!-- ── Main ── -->
 <main class="home">
-  <h1 class="title fade-up d1">Code<span>Sync</span></h1>
-  <p class="desc fade-up d2">Write code together in real time, or share a file. Just send the code, nothing else to fill in.</p>
 
-  <div class="tabs fade-up d3" role="tablist">
-    <button class="tab active" data-pane="code" role="tab">
-      <span class="tab-icon">💻</span>
-      <span class="tab-name">Code</span>
-      <span class="tab-hint">Live editor</span>
-    </button>
-    <button class="tab" data-pane="files" role="tab">
-      <span class="tab-icon">📁</span>
-      <span class="tab-name">Files</span>
-      <span class="tab-hint">Images & docs</span>
-    </button>
-    <button class="tab" data-pane="join" role="tab">
-      <span class="tab-icon">🔑</span>
-      <span class="tab-name">Open</span>
-      <span class="tab-hint">Enter a code</span>
-    </button>
-  </div>
-
-  <div class="panel fade-up d4">
-    <div class="pane show" id="pane-code">
-      <p>Start a new room and share its code. Anyone with the code can edit with you live.</p>
-      <a href="/new/" class="btn primary full">Start coding</a>
+  <section class="card fade-up d2" aria-label="Share">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-pane="code" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+        <span class="tab-name">Code</span>
+        <span class="tab-hint">Live editor</span>
+      </button>
+      <button class="tab" data-pane="files" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span class="tab-name">Files</span>
+        <span class="tab-hint">Images &amp; docs</span>
+      </button>
+      <button class="tab" data-pane="join" role="tab">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/></svg>
+        <span class="tab-name">Open</span>
+        <span class="tab-hint">Enter a code</span>
+      </button>
     </div>
 
-    <div class="pane" id="pane-files">
-      <form id="upload-form">
-        <label class="dropzone" id="dropzone">
-          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 15V3m0 0l-4 4m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
-          </svg>
-          <span class="dz-text" id="dz-text">Click or drop a file here</span>
-          <span class="dz-sub" id="dz-sub">Image, PDF, Word, Excel or ZIP · up to 250 MB</span>
-          <input type="file" id="file-input"
-                 accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip">
-        </label>
-        <button type="submit" class="btn primary full" id="upload-btn" disabled>Upload</button>
-      </form>
+    <div class="panel">
+      <div class="pane show" id="pane-code">
+        <p>Start a new room and share its code. Anyone with the code can edit with you live.</p>
+        <a href="/new/" class="btn primary full">Start coding</a>
+      </div>
 
-      <div class="upload-error" id="upload-error"></div>
-
-      <div class="upload-result" id="upload-result">
-        <span class="result-label">Your code · valid for {{ file_expiry_label }}</span>
-        <div class="result-code" id="result-code">ABC-123</div>
-        <div class="result-actions">
-          <button type="button" class="btn primary" id="copy-code">Copy code</button>
-          <button type="button" class="btn" id="copy-link">Copy link</button>
-          <button type="button" class="btn" id="mail-toggle">✉️ Email it</button>
-        </div>
-
-        <form class="mail-box" id="mail-box" autocomplete="on">
-          <input type="text" id="mail-to" placeholder="friend@email.com, another@email.com" required>
-          <input type="text" id="mail-name" maxlength="60"
-                 placeholder="{% if user.is_authenticated %}Your name ({{ user.username }}){% else %}Your name (optional){% endif %}">
-          <textarea id="mail-msg" rows="2" maxlength="500" placeholder="Message (optional)"></textarea>
-          <button type="submit" class="btn primary full" id="mail-send">Send email</button>
-          <div class="mail-status" id="mail-status"></div>
+      <div class="pane" id="pane-files">
+        <form id="upload-form">
+          <label class="dropzone" id="dropzone">
+            <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span class="dz-text" id="dz-text">Click or drop a file here</span>
+            <span class="dz-sub" id="dz-sub">Image, PDF, Word, Excel or ZIP · up to 250 MB</span>
+            <input type="file" id="file-input"
+                   accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.zip">
+          </label>
+          <button type="submit" class="btn primary full" id="upload-btn" disabled>Upload</button>
         </form>
+        <p class="upload-note">Valid for {{ file_expiry_label }}, then deleted</p>
+
+        <div class="upload-error" id="upload-error"></div>
+
+        <div class="upload-result" id="upload-result">
+          <span class="result-label">Your code · valid for {{ file_expiry_label }}</span>
+          <div class="result-code" id="result-code">ABC-123</div>
+          <div class="result-actions">
+            <button type="button" class="btn primary" id="copy-code">Copy code</button>
+            <button type="button" class="btn" id="copy-link">Copy link</button>
+            <button type="button" class="btn" id="mail-toggle">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              Email it
+            </button>
+          </div>
+
+          <form class="mail-box" id="mail-box" autocomplete="on">
+            <input type="text" id="mail-to" placeholder="friend@email.com, another@email.com" aria-label="Send to" required>
+            <input type="text" id="mail-name" maxlength="60" aria-label="Your name"
+                   placeholder="{% if user.is_authenticated %}Your name ({{ user.username }}){% else %}Your name (optional){% endif %}">
+            <textarea id="mail-msg" rows="2" maxlength="500" placeholder="Message (optional)" aria-label="Message"></textarea>
+            <button type="submit" class="btn primary full" id="mail-send">Send email</button>
+            <div class="mail-status" id="mail-status"></div>
+          </form>
+        </div>
+      </div>
+
+      <div class="pane" id="pane-join">
+        <p>Got a code from someone? Type it here to open their code or file.</p>
+        <form class="join-row" id="join-form" autocomplete="off">
+          <input type="text" id="join-code" placeholder="BBL-836" aria-label="Code" spellcheck="false">
+          <button type="submit" class="btn primary">Open</button>
+        </form>
+        <div class="join-error" id="join-error"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="hero">
+    <div class="tiles" aria-hidden="true">
+      <div class="tile t-code fa">BBL-836</div>
+      <div class="snippet fc">
+        <div class="dots"><i style="background:#C0614A"></i><i style="background:#F6B9AE"></i><i style="background:#7BAE7F"></i></div>
+        <div><span class="k">def</span> <span class="f">share</span><span class="pu">(file):</span></div>
+        <div style="padding-left:22px">code = <span class="f">make_code</span><span class="pu">()</span></div>
+        <div style="padding-left:22px"><span class="k">return</span> code <span class="c"># BBL-836</span></div>
+      </div>
+      <div class="tile t-py fb">.py</div>
+      <div class="tile t-zip fa">.zip</div>
+      <div class="tile t-pdf fc">.pdf</div>
+      <div class="live fb">
+        <span style="display:flex">
+          <span class="av" style="background:#3D5BFF">YS</span>
+          <span class="av" style="background:#F2552C;margin-left:-8px;border:2px solid #fff">AM</span>
+        </span>
+        <span class="dot"></span>
+        2 editing now
       </div>
     </div>
 
-    <div class="pane" id="pane-join">
-      <p>Got a code from someone? Type it here to open their code or file.</p>
-      <form class="join-row" id="join-form" autocomplete="off">
-        <input type="text" id="join-code" placeholder="BBL-836" aria-label="Code" spellcheck="false">
-        <button type="submit" class="btn primary">Open</button>
-      </form>
-      <div class="join-error" id="join-error"></div>
-    </div>
-  </div>
+    <h1 class="fade-up d1">One code.<br><span>Anything.</span></h1>
+    <p class="fade-up d2">Write code together live, or drop a file. Send a short code like <code>BBL-836</code> and that's it, nothing else to fill in.</p>
+  </section>
 </main>
 
 <footer class="footer">
@@ -444,9 +469,9 @@
 
 <!-- ── Auth Modal ── -->
 <div class="modal-overlay" id="auth-modal">
-  <div class="modal">
-    <button class="modal-close" onclick="closeAuthModal()">×</button>
-    <h2>Welcome to CodeSync ⚡</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button class="modal-close" onclick="closeAuthModal()" aria-label="Close">×</button>
+    <h2 id="auth-title">Welcome to CodeSync</h2>
     <p>Sign up to save your session history across rooms.</p>
 
     <div class="auth-tabs">
@@ -455,16 +480,16 @@
     </div>
 
     <div id="form-login" class="auth-form">
-      <input type="email"    id="login-email"    placeholder="Email address" />
-      <input type="password" id="login-password" placeholder="Password" />
+      <input type="email"    id="login-email"    placeholder="Email address" aria-label="Email address" />
+      <input type="password" id="login-password" placeholder="Password" aria-label="Password" />
       <div class="auth-error" id="login-error"></div>
       <button class="auth-submit" onclick="submitLogin()">Log in</button>
     </div>
 
     <div id="form-signup" class="auth-form" style="display:none;">
-      <input type="text"     id="signup-username" placeholder="Username" />
-      <input type="email"    id="signup-email"    placeholder="Email address" />
-      <input type="password" id="signup-password" placeholder="Password (min 6 chars)" />
+      <input type="text"     id="signup-username" placeholder="Username" aria-label="Username" />
+      <input type="email"    id="signup-email"    placeholder="Email address" aria-label="Email address" />
+      <input type="password" id="signup-password" placeholder="Password (min 6 chars)" aria-label="Password" />
       <div class="auth-error" id="signup-error"></div>
       <button class="auth-submit" onclick="submitSignup()">Create account</button>
     </div>
@@ -473,17 +498,15 @@
 
 <!-- ── Welcome Modal ── -->
 <div class="modal-overlay" id="welcome-modal">
-  <div class="modal" style="max-width:480px;">
-    <h2>🚀 Welcome to CodeSync</h2>
-    <p style="font-size:14px;line-height:1.7;margin-top:12px;">
-      Share code instantly with a short code. Collaborate in real time with syntax highlighting.
-    </p>
-    <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin:16px 0;font-size:13.5px;">
-      <strong style="color:var(--accent2);">Optional:</strong>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <h2 id="welcome-title">Welcome to CodeSync</h2>
+    <p>Share code and files with one short code. Write code together in real time.</p>
+    <div class="welcome-note">
+      <strong style="color:var(--blue);">Optional:</strong>
       create a free account to keep your recent sessions in your history.
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:10px;">
-      <button class="btn secondary" onclick="closeWelcome()">Maybe later</button>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeWelcome()">Maybe later</button>
       <a href="/new/" class="btn primary">Start coding</a>
     </div>
   </div>
@@ -491,10 +514,10 @@
 
 <!-- ── Logout Modal ── -->
 <div class="modal-overlay" id="logout-modal">
-  <div class="modal" style="max-width:400px;">
-    <h2>🚪 Log out</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="logout-title" style="width:400px;">
+    <h2 id="logout-title">Log out</h2>
     <p>Are you sure you want to log out of your CodeSync account?</p>
-    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+    <div class="modal-actions">
       <button class="btn" onclick="closeLogoutModal()">Cancel</button>
       <button class="btn btn-primary" onclick="confirmLogout()">Log out</button>
     </div>

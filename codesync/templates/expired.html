@@ -1,25 +1,14 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Expired</title>
-</head>
+{% extends 'receiver_base.html' %}
+{% block title %}Link expired · CodeSync{% endblock %}
 
-<body style="
-background:#FBEEE2;
-font-family: 'Times New Roman', Times, serif;
-display:flex;
-justify-content:center;
-align-items:center;
-height:100vh;
-">
-
-<div style="text-align:center;">
-
-<h1>🔒 Link Expired</h1>
-
-<p>This shared link is no longer available.</p>
-
+{% block content %}
+<div class="card">
+  <div class="icon-box" style="background:#FDE3DC;color:#C2380F">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+  </div>
+  <span class="eyebrow" style="margin-top:18px">Link expired</span>
+  <h1>This file isn't available anymore</h1>
+  <p>Shared files are deleted {{ file_expiry_label }} after upload. Ask the sender to share it again.</p>
+  <a class="btn" href="/">Share a file of your own</a>
 </div>
-
-</body>
-</html>
+{% endblock %}

@@ -1,16 +1,15 @@
-{% extends 'base.html' %}
-{% block title %}Room Not Found - CodeSync{% endblock %}
+{% extends 'receiver_base.html' %}
+{% block title %}Code not found · CodeSync{% endblock %}
+
 {% block content %}
-<div style="display:flex;flex-direction:column;align-items:center;
-            justify-content:center;height:100vh;gap:16px;text-align:center;">
-    <div style="font-size:3rem;">⚡</div>
-    <h1 style="font-size:1.5rem;font-weight:800;color:var(--text);">Room not found</h1>
-    <p style="color:var(--subtext);font-size:0.9rem;">
-        This room code doesn't exist or the link is incorrect.
-    </p>
-    <a href="/new/" style="background:var(--accent);color:#fff;padding:10px 24px;
-       border-radius:8px;text-decoration:none;font-weight:600;">
-        + Create New Room
-    </a>
+<div class="card">
+  <div class="icon-box" style="background:#EEF1FF;color:#3D5BFF">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M9 9l4 4m0-4-4 4"/></svg>
+  </div>
+  <span class="eyebrow" style="margin-top:18px">Not found</span>
+  <h1>We couldn't find that code</h1>
+  <p>Check the code and try again. Codes look like <strong style="font-family:var(--mono);color:var(--text)">BBL-836</strong>. Shared files also disappear after {{ file_expiry_label }}.</p>
+  <a class="btn" href="/">Go to CodeSync</a>
+  <a class="btn ghost" href="/new/">Start a new code room</a>
 </div>
 {% endblock %}
