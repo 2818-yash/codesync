@@ -38,7 +38,7 @@ CodeSync
 <meta charset="UTF-8">
 </head>
 
-<body style="margin:0;padding:40px;background:#f4f7fb;font-family:'Times New Roman',Times,serif;">
+<body style="margin:0;padding:40px;background:#f4f7fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 
 <table width="100%" cellpadding="0" cellspacing="0">
 <tr>
@@ -169,7 +169,7 @@ CodeSync
 <meta charset="UTF-8">
 </head>
 
-<body style="margin:0;padding:40px;background:#f4f7fb;font-family:'Times New Roman',Times,serif;">
+<body style="margin:0;padding:40px;background:#f4f7fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
 
 <table width="100%" cellpadding="0" cellspacing="0">
 <tr>
@@ -295,74 +295,77 @@ from django.utils.html import escape
 
 
 def _share_email_html(*, code, link, title, details, sender_name, message, expiry_text, confirm_to=None):
-    """Builds the HTML email. Every user-supplied value is escaped here."""
+    """Builds the HTML email (same navy/blue look as the site). Every user-supplied value is escaped here."""
+    FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace"
     code, link, title = escape(code), escape(link), escape(title)
     sender = escape(sender_name) if sender_name else "Someone"
     rows = "".join(
-        f'<tr><td style="padding:4px 0;color:#7B6D64;font-size:13px;">{escape(k)}</td>'
-        f'<td style="padding:4px 0 4px 16px;color:#2E2A27;font-size:13px;font-weight:600;">{escape(v)}</td></tr>'
+        f'<tr><td style="padding:10px 0;border-top:1px solid #E6E9F5;color:#5B6078;font-size:14px;">{escape(k)}</td>'
+        f'<td style="padding:10px 0;border-top:1px solid #E6E9F5;color:#0B0D1A;font-size:14px;font-weight:600;text-align:right;word-break:break-all;">{escape(v)}</td></tr>'
         for k, v in details
     )
     message_block = ""
     if message:
         safe_msg = escape(message).replace("\n", "<br>")
         message_block = f"""
-<div style="margin:22px 0 0;padding:14px 16px;background:#FFF8F2;border-left:4px solid #D7A86E;border-radius:6px;
-            font-size:14px;color:#2E2A27;line-height:1.6;">
-  <div style="font-size:11px;color:#7B6D64;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;">Message from {sender}</div>
-  {safe_msg}
-</div>"""
+<tr><td style="padding:0 32px 8px;">
+  <div style="padding:16px 18px;background:#F6F8FF;border-radius:12px;font-size:15px;color:#0B0D1A;line-height:1.6;">
+    <div style="font-size:12px;font-weight:600;color:#3D5BFF;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;">Message from {sender}</div>
+    {safe_msg}
+  </div>
+</td></tr>"""
     confirm_block = ""
     if confirm_to:
         confirm_block = f"""
-<div style="margin:0 0 22px;padding:12px 14px;background:#EEF6EE;border-radius:8px;font-size:13px;color:#2E2A27;">
-  ✅ <b>Confirmation of your sending.</b> This is a copy of the email sent to: {escape(", ".join(confirm_to))}
-</div>"""
+<tr><td style="padding:24px 32px 0;">
+  <div style="padding:12px 14px;background:#DCF2E4;border-radius:10px;font-size:14px;color:#14532D;">
+    <b>Sent.</b> This is a copy of the email that went to {escape(", ".join(confirm_to))}
+  </div>
+</td></tr>"""
 
     return f"""<!DOCTYPE html>
-<html><head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:32px 12px;background:#F3EBE3;font-family:'Times New Roman',Times,serif;">
-<table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0"
-       style="max-width:560px;width:100%;background:#FFFFFF;border-radius:14px;overflow:hidden;border:1px solid #F0E3D5;">
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:32px 12px;background:#EEF1FF;font-family:{FONT};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0"
+       style="max-width:560px;width:100%;background:#FFFFFF;border-radius:18px;overflow:hidden;">
 
-  <tr><td style="padding:26px 30px 18px;text-align:center;border-bottom:1px solid #F0E3D5;">
-    <div style="font-size:22px;font-weight:800;color:#B97A57;">&#9889; CodeSync</div>
+  <tr><td style="background:#070816;padding:22px 32px;">
+    <span style="font-size:20px;font-weight:700;color:#FFFFFF;letter-spacing:-0.3px;">
+      <span style="color:#6E85FF;">&#9679;</span> CodeSync
+    </span>
+  </td></tr>
+  {confirm_block}
+  <tr><td style="padding:32px 32px 8px;">
+    <div style="font-size:24px;font-weight:700;color:#0B0D1A;line-height:1.3;">{sender} shared {title} with you</div>
+    <div style="font-size:15px;color:#5B6078;margin-top:8px;line-height:1.6;">Open it with this code or the button below. Nothing to sign up for.</div>
   </td></tr>
 
-  <tr><td style="padding:28px 30px 8px;text-align:center;">
-    {confirm_block}
-    <div style="font-size:15px;color:#2E2A27;line-height:1.6;">
-      <b>{sender}</b> shared {title} with you on CodeSync.
-    </div>
-
-    <div style="margin:22px auto 6px;font-size:11px;color:#7B6D64;text-transform:uppercase;letter-spacing:.08em;">Your code</div>
-    <div style="display:inline-block;padding:12px 26px;background:#FFF8F2;border:1px dashed #D7A86E;border-radius:10px;
-                font-family:'Times New Roman',Times,serif;font-size:30px;font-weight:700;letter-spacing:4px;color:#B97A57;">
-      {code}
-    </div>
-
-    <div style="margin:24px 0 8px;">
-      <a href="{link}" style="display:inline-block;padding:13px 34px;background:#D7A86E;color:#FFFFFF;
-                              text-decoration:none;border-radius:8px;font-weight:700;font-size:15px;">Open now</a>
-    </div>
-    <div style="font-size:12px;"><a href="{link}" style="color:#B97A57;">{link}</a></div>
-  </td></tr>
-
-  <tr><td style="padding:16px 30px 0;">
-    <table cellpadding="0" cellspacing="0" style="margin:0 auto;">{rows}</table>
-    {message_block}
-  </td></tr>
-
-  <tr><td style="padding:22px 30px 26px;text-align:center;">
-    <div style="font-size:12.5px;color:#7B6D64;">{escape(expiry_text)}</div>
-    <div style="font-size:12px;color:#7B6D64;margin-top:6px;">
-      Or go to the CodeSync home page, choose <b>Open</b> and type the code.
+  <tr><td style="padding:20px 32px 8px;">
+    <div style="background:#C7D2FE;border-radius:14px;padding:18px;text-align:center;">
+      <div style="font-size:12px;font-weight:600;color:#3B32D9;text-transform:uppercase;letter-spacing:.1em;">Your code</div>
+      <div style="font-family:{MONO};font-size:34px;font-weight:700;letter-spacing:5px;color:#3B32D9;margin-top:4px;">{code}</div>
     </div>
   </td></tr>
 
-  <tr><td style="padding:16px 30px;background:#FFF8F2;text-align:center;font-size:11.5px;color:#7B6D64;border-top:1px solid #F0E3D5;">
-    Developed by <b style="color:#B97A57;">Yash R. Srivastava</b><br>
+  <tr><td style="padding:16px 32px 8px;">
+    <a href="{link}" style="display:block;text-align:center;padding:15px;background:#3D5BFF;color:#FFFFFF;
+       text-decoration:none;border-radius:12px;font-weight:600;font-size:16px;">Open now</a>
+    <div style="text-align:center;font-size:13px;margin-top:10px;"><a href="{link}" style="color:#3D5BFF;">{link}</a></div>
+  </td></tr>
+
+  <tr><td style="padding:16px 32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>
+  </td></tr>
+  {message_block}
+  <tr><td style="padding:8px 32px 28px;">
+    <div style="font-size:13px;color:#5B6078;line-height:1.6;">{escape(expiry_text)}</div>
+    <div style="font-size:13px;color:#5B6078;margin-top:6px;">Or go to the CodeSync home page, choose <b>Open</b> and type the code.</div>
+  </td></tr>
+
+  <tr><td style="padding:18px 32px;background:#F6F8FF;text-align:center;font-size:12px;color:#5B6078;line-height:1.6;">
+    Developed by <b style="color:#3D5BFF;">Yash R. Srivastava</b><br>
     You got this because someone typed your address on CodeSync. If you weren't expecting it, you can ignore it.
   </td></tr>
 
